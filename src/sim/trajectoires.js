@@ -80,7 +80,7 @@ export function declic(m, a, ailleurs = false) {
   if (ailleurs) return;
   carriere(m, a, `Le déclic. Après ${mois} mois de scènes tièdes, une salle entière se lève.`, 3);
   if (cru) souvenir(m, a, 'cru');
-  if (a.rencontre) noter(m, 'artiste', choix(m, cru ? [`${mois} mois que tu programmes ${a.nom} et qu’on te demande pourquoi. Hier, la salle s’est levée. Plus personne ne demande.`, `« Depuis quand ${ac(a, 'il', 'elle')} est drôle ? » Depuis hier soir. Toi, tu attendais ${a.nom} depuis ${mois} mois.`, `${a.nom} a retourné la salle. Le barman t’a rendu les dix euros du pari. C’était en ${annee(m.t - mois)}.`]
+  if (a.rencontre) noter(m, 'artiste', choix(m, cru ? [`${mois} mois que tu programmes ${a.nom} et qu’on te demande pourquoi. Hier, la salle s’est levée. Plus personne ne demande.`, `« Depuis quand ${ac(a, 'il', 'elle')} est drôle ? » Depuis hier soir. Toi, tu attendais ${a.nom} depuis ${mois} mois.`, `${a.nom} a retourné la salle. Le barman t’a payé les dix euros d’un pari qui datait de ${annee(m.t - mois)}.`]
     : [`Personne n’attendait plus rien de ${a.nom}. Hier, la salle s’est levée.`, `${mois} mois que ${a.nom} jouait dans l’indifférence. Hier, on a refusé de ${ac(a, 'le', 'la')} laisser partir.`]), 3, a.id);
 }
 export { tire };

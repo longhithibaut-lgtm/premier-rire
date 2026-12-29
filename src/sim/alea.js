@@ -17,3 +17,5 @@ export function pondere(m, valeurs, poids) {
 }
 export const borne = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v));
 export const moyenne = (l) => (l.length ? l.reduce((a, b) => a + b, 0) / l.length : 0);
+// Un hasard à part, tiré de la graine et d’une clé. Il ne consomme rien : la même question a toujours la même réponse.
+export function aPart(m, ...cles) { let h = (m.graine ^ 0x9e3779b9) >>> 0; for (const c of cles.join('/')) h = Math.imul(h ^ c.codePointAt(0), 16777619) >>> 0; return { rng: h }; }

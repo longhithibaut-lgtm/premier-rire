@@ -4,7 +4,8 @@
   "type": "module",
   "scripts": {
     "build": "node build.mjs",
-    "test": "node test/regles.mjs && node test/equilibre.mjs"
+    "test": "node test/regles.mjs && node test/equilibre.mjs",
+    "ecoute": "node outils/ecoute/construire.mjs"
   },
   "dependencies": {
     "@fontsource-variable/bricolage-grotesque": "^6.0.2",
@@ -13,7 +14,7 @@
   "devDependencies": {
     "esbuild": "^0.28.0"
   },
-  "version": "0.1.0",
+  "version": "0.2.0-en-cours",
   "engines": {
     "node": ">=20"
   }

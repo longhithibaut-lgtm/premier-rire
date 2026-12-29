@@ -10,7 +10,7 @@ export const METIERS = {
 // Phrases de présentation : style, puis génération. Un couple [elle, lui] s’accorde ; un texte seul vaut pour tous.
 export const BIOS = {
   absurde: {
-    jeune: ['Je fais des sketches sur les atomes. Pour l’instant, seuls les atomes ont ri.', 'Je parle aux objets. Le micro, lui, me répond.', 'Mon premier public, c’était un aquarium. Salle comble.', ['Je suis convaincue d’avoir été un tabouret dans une autre vie.', 'Je suis convaincu d’avoir été un tabouret dans une autre vie.']],
+    jeune: ['Je fais des sketches sur la chimie. Pour l’instant, aucune réaction.', 'Je parle aux objets. Le micro, lui, me répond.', 'Mon premier public, c’était un aquarium. Salle comble.', ['Je suis convaincue d’avoir été un tabouret dans une autre vie.', 'Je suis convaincu d’avoir été un tabouret dans une autre vie.']],
     adulte: ['J’ai arrêté la magie quand mon lapin a démissionné.', 'Je parle aux objets. Le micro, lui, me répond.', 'J’ai une théorie sur les escaliers. Elle descend très bien.', 'Mon voisin est un pigeon. On s’évite dans l’escalier.'],
     ancien: ['À mon âge, je peux dire n’importe quoi. Alors j’en profite, à voix haute.', 'J’ai passé trente ans à avoir l’air sérieux. Regardez où ça mène : ici.', 'Mon dentier est meilleur public que mes petits-enfants.'],
   },
@@ -20,8 +20,8 @@ export const BIOS = {
     ancien: ['Trente ans que je me plains gratuitement. Il était temps d’avoir un micro.', 'J’ai gardé tous mes tickets de caisse. C’est mon journal intime.', 'La retraite, c’est six samedis et un dimanche. Il faut bien meubler.'],
   },
   local: {
-    jeune: ['Je sais imiter tous les accents, de Thann à Altkirch.', 'Ma grand-mère parle alsacien quand elle m’insulte. J’ai donc un très bon niveau.', 'J’ai grandi entre un canal et une usine fermée. On s’amusait beaucoup, surtout avec le canal.'],
-    adulte: ['Je sais imiter tous les accents, de Thann à Altkirch.', 'J’ai juré dix fois de quitter l’Alsace. Je suis toujours là. Tout mon texte tient là-dedans.', 'Chez nous, on dit « c’est pas mauvais ». C’est le plus beau compliment de ma vie.'],
+    jeune: ['J’imite tous les accents, de Thann à Altkirch. Trente kilomètres, mais quel travail.', 'Ma grand-mère parle alsacien quand elle m’insulte. J’ai donc un très bon niveau.', 'J’ai grandi entre un canal et une usine fermée. On s’amusait beaucoup, surtout avec le canal.'],
+    adulte: ['J’imite tous les accents, de Thann à Altkirch. Trente kilomètres, mais quel travail.', 'J’ai juré dix fois de quitter l’Alsace. Je suis toujours là. Tout mon texte tient là-dedans.', 'Chez nous, on dit « c’est pas mauvais ». C’est le plus beau compliment de ma vie.'],
     ancien: [['J’ai enterré deux maris et trois usines. Si ça, c’est pas du stand-up…', 'J’ai enterré deux patrons et trois usines. Si ça, c’est pas du stand-up…'], 'Quarante ans que je parle à l’usine. Personne n’a jamais applaudi, à cause du bruit.', 'J’ai connu la ville avec des cheminées. Moi aussi, je fumais.'],
   },
   noir: {
@@ -46,14 +46,38 @@ export const BIOS_METIERS = {
 export const TEXTES = {
   absurde: [['Le grille-pain', 'Mon ombre', 'Le pigeon du bureau', 'Le poisson rouge', 'Un tabouret', 'L’escargot', 'Le GPS', 'La chaussette gauche', 'Le lampadaire', 'La plante verte', 'Un parapluie', 'Le radiateur'], ['demande un RTT', 'est en thérapie', 'fait appel', 'porte un badge', 'cherche un associé', 'a démissionné', 'veut négocier', 'n’est pas d’accord', 'passe le permis', 'rend ses clés']],
   quotidien: [['Ma mère', 'Le voisin', 'Mon banquier', 'Le livreur', 'Ma chef', 'Le dentiste', 'La maîtresse', 'Mon coloc', 'Le contrôleur', 'Ma belle-sœur'], ['laisse un vocal', 'et la poubelle jaune', 'en réunion', 'au drive', 'monte un meuble', 'répond à tous', 'dans la salle d’attente', 'fait un régime', 'a un avis', 'arrive en avance']],
-  local: [['Le notaire de Thann', 'Mon oncle de Bâle', 'La cigogne', 'Le tram jaune', 'Mamie', 'Un Strasbourgeois', 'Le maire d’Altkirch', 'La tarte flambée', 'Le voisin de Dornach', 'La choucroute'], ['à l’apéro', 'a encore grossi', 'cherche une place', 'parle alsacien', 'fait le pont', 'à 17 h 45', 'au marché de Noël', 'reprend du dessert', 'refuse le GPS', 'compte les amis']],
-  noir: [['Tonton René', 'Le notaire', 'Ma psy', 'Le croque-mort', 'Mon testament', 'L’urne', 'Le médecin', 'La veuve', 'Le faire-part', 'Mon ex'], ['part aux Maldives', 'demande un avis', 'n’a pas souffert', 'veut une réduction', 'ne rappelle pas', 'était en solde', 'fait une surprise', 'au pot de départ', 'sourit enfin', 'tient dans une boîte']],
+  local: [['Le notaire de Thann', 'Mon oncle de Bâle', 'La cigogne', 'Le tram jaune', 'Mamie', 'Un Strasbourgeois', 'La fanfare d’Altkirch', 'La tarte flambée', 'Le voisin de Dornach', 'La choucroute'], ['à l’apéro', 'a encore la clé', 'cherche une place', 'parle alsacien', 'fait le pont', 'à 17 h 45', 'au marché de Noël', 'reprend du dessert', 'refuse le GPS', 'compte les amis']],
+  noir: [['Tonton René', 'Le notaire', 'Ma psy', 'Le croque-mort', 'Mon testament', 'L’urne', 'Le médecin', 'La veuve', 'Le faire-part', 'Mon ex'], ['part aux Maldives', 'demande un avis', 'n’a pas souffert', 'veut une réduction', 'ne rappelle pas', 'a gardé le ticket', 'fait une surprise', 'au pot de départ', 'sourit enfin', 'tient dans une boîte']],
 };
 // Ce que les autres gérants répètent à qui veut l’entendre.
 export const DEVISES = {
   comptable: 'Un rire, c’est onze euros quarante, charges comprises.', puriste: 'Je préfère vingt personnes qui écoutent à cent qui commandent.',
   requin: 'Il y a de la place pour tout le monde. Surtout pour moi.', reveur: 'On remplira. Je le sens.',
 };
-export const CLUBS = ['Le Fou du Roy', 'La Chute', 'Le Rire Jaune', 'Chez Klapper', 'Le Deuxième Degré', 'La Pierre des Bavards', 'Le Bide', 'Punchline', 'Le Rappel', 'La Dernière Vanne', 'Le Sérieux', 'Côté Cour des Miracles', 'L’Entracte', 'La Planche', 'Le Zygomatique', 'Le Strapontin', 'La Bonne Poire', 'Le Quart d’Heure', 'Le Porte-Voix', 'La Mauvaise Foi', 'Le Contre-Pied', 'La Petite Phrase', 'Le Tabouret', 'Rire et Châtiment', 'La Salle d’Attente'];
+export const CLUBS = ['Le Fou du Roy', 'La Chute', 'Le Rire Jaune', 'Chez Personne', 'Le Deuxième Degré', 'La Pierre des Bavards', 'Le Bide', 'Punchline', 'Le Rappel', 'La Dernière Vanne', 'Le Sérieux', 'Côté Cour des Miracles', 'L’Entracte', 'La Planche', 'Le Zygomatique', 'Le Strapontin', 'La Bonne Poire', 'Le Quart d’Heure', 'Le Porte-Voix', 'La Mauvaise Foi', 'Le Contre-Pied', 'La Petite Phrase', 'Le Tabouret', 'Rire et Châtiment', 'La Salle d’Attente'];
 export const ASSOS = ['Les Mauvaises Langues', 'Rire aux Coteaux', 'Tribune Libre', 'Les Lundis du Rire', 'La Ligue d’Impro du Haut-Rhin', 'Micro Ouvert 68', 'Les Sept Fondateurs', 'Le Rire en Commun', 'Les Bavards de Dornach', 'Zygomatiques sans Frontières'];
-export const TETES = ['Bruno Castellan', 'Mona Delorme', 'Yacine Ferrat', 'Judith Marchal', 'Les Frères Pagnol', 'Oscar Lenoir', 'Salomé Vidal', 'Driss Kaplan', 'Fanny Morel', 'Gaëtan Roy'];
+export const TETES = ['Bruno Castellan', 'Mona Delorme', 'Yacine Ferrat', 'Judith Marchal', 'Les Frères Pignon', 'Oscar Lenoir', 'Salomé Vidal', 'Driss Kaplan', 'Fanny Morel', 'Gaëtan Roy'];
+
+// ---------- Les métiers ----------
+// Titres de spectacles d’une heure. Ils valent pour tout le monde : aucun accord à faire.
+export const TITRES = ['Rien de grave', 'À qui le dites-vous', 'C’est pas mauvais', 'Merci d’être assis', 'Sans les mains', 'Une heure, montre en main', 'Mon meilleur profil', 'Pas devant ma mère', 'Tout va bien se passer', 'Je disais donc', 'Demain, j’arrête', 'Sous réserve', 'Bref, j’y vais', 'Ceci n’est pas une excuse', 'Pardon, c’est à moi ?', 'La version longue', 'Le petit bruit au fond', 'Avant travaux', 'J’ai appelé, vous dormiez', 'Ne le répétez pas', 'Suite et fin', 'Les gens devant', 'On en était où ?', 'Garder la monnaie', 'Dernier rappel avant la suite', 'Je vous écris du parking'];
+export const METTEURS = {
+  horloger: { devise: 'Règle les silences au métronome.', convient: 'Il faut aimer recommencer.' }, accoucheur: { devise: 'Fait parler les gens de leur père. Toujours de leur père.', convient: 'Il faut avoir envie de se confier.' },
+  bulldozer: { devise: 'Coupe tout, puis regarde ce qui saigne encore.', convient: 'Magnifique ou catastrophique. Un ego fragile n’y survit pas.' }, copain: { devise: 'Rit à tout. C’est très agréable.', convient: 'Ne fera de mal à personne, spectacle compris.' },
+};
+// Villes de passage, entre deux grandes dates.
+export const BOURGADES = ['Belfort', 'Épinal', 'Vesoul', 'Montbéliard', 'Lons-le-Saunier', 'Chaumont', 'Auxerre', 'Nevers', 'Moulins', 'Guéret', 'Limoges', 'Aurillac', 'Rodez', 'Cahors', 'Vierzon', 'Quimper'];
+// Critiques : cinq médias inventés, avec leurs goûts. penche : l’humour qu’ils préfèrent. dur : leur sévérité.
+export const CRITIQUES = [
+  { media: 'La Gazette des coulisses', penche: 'noir', dur: 4 }, { media: 'Radio Sillon', penche: 'quotidien', dur: -2 }, { media: 'L’Écho du strapontin', penche: 'absurde', dur: 2 }, { media: 'Télé-Canapé', penche: 'quotidien', dur: -4 }, { media: 'Le Cahier du mardi', penche: 'absurde', dur: 6 },
+];
+export const AVIS = {
+  1: ['Une heure. On a vérifié deux fois.', 'Le vestiaire était très bien.', 'On rit en sortant, de soulagement.', 'Le spectacle aurait besoin d’un spectacle.'],
+  2: ['Vingt bonnes minutes, malheureusement réparties sur une heure.', 'On devine l’intention. On la devine longtemps.', 'Sympathique, comme une réunion qui finit à l’heure.'],
+  3: ['On passe un bon moment, et on s’en souvient jusqu’au parking.', 'Inégal, mais l’inégal est du bon côté.', 'Il manque un quart d’heure de travail et tout y est.'],
+  4: ['On rit, puis on se tait, puis on rit de s’être tu.', 'Un ton, un vrai. Cela ne s’apprend pas, cela se rode.', 'On y retourne avec quelqu’un, pour voir sa tête.'],
+  5: ['Mon voisin pleurait de rire. Je ne connaissais pas mon voisin. Nous nous écrivons.', 'Dans dix ans, on mentira en disant qu’on y était.', 'Le rappel a duré plus longtemps que certains spectacles entiers.'],
+};
+
+export const FESTIVALS = ['Les Éclats du Bollwerk', 'Ça Rit de Mulhouse', 'Les Rires de Mai', 'Hopla', 'La Grande Tirade', 'Les Indiennes du Rire', 'Bretzel d’Or', 'La Semaine Pas Sérieuse', 'Trois Rois et un Micro', 'Les Zygos du Canal'];
+export const VOISINS = [['Lyon', 'Les Gones Rigolent'], ['Nancy', 'Place aux Drôles'], ['Dijon', 'Moutarde Forte'], ['Strasbourg', 'Rire en Kochersberg'], ['Montpellier', 'Le Printemps du Bide'], ['Metz', 'Les Graoully'], ['Nantes', 'L’Éléphant Rit'], ['Besançon', 'Le Temps des Vannes']];

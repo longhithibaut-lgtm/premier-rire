@@ -7,6 +7,7 @@ import { annoncer, dire, esc, euros, formulaire } from './ui.js';
 import { aRefuse, melanger, piocher, promettre, refuser, refusDefinitif } from './memoire.js';
 import { nomLieu, promettreLaFin, rapprocher } from './acces.js';
 import { accord, au, contracter, minuscule, pluriel } from './francais.js';
+import { parlerDuSpectacle, proposerSpectacle } from './spectacles.js';
 import * as son from '../affichage/son.js';
 const { art, pop, commandes: C } = S;
 
@@ -82,7 +83,7 @@ const RENCONTRES = {
     await dire(p.prenom, `« ${accord(a.femme, 'Un', 'Une')} ${a.metier}, ${art.age(J.m, a)} ans. Aujourd’hui, c’est ${ou}. Dites que vous venez de ma part. Non, ne le dites pas. »`, ['Suivre la piste']); annoncer('Une piste est marquée sur ton plan', 'plus');
   },
   async commercant(J, p) {
-    const pret = moi(J).programmes.length > 0, i = await dire(p.prenom, piocher(J.memo, 'commercant', T.COMMERCANT), [{ t: 'Lui laisser une affiche', note: 'gratuit, 5 min', off: pret ? null : 'Tu n’as aucune date à annoncer' }, pret ? 'Garder ses affiches' : 'Promettre de repasser'], { indice: portrait(p, 'Un tablier, un trousseau de clés, tout son temps.') });
+    const pret = moi(J).programmes.length > 0, i = await dire(p.prenom, piocher(J.memo, 'commercant', T.COMMERCANT), [{ t: 'Lui laisser une affiche', note: 'gratuit, 5 min', off: pret ? null : 'Tu n’as aucune date à annoncer' }, pret ? 'Garder tes affiches' : 'Promettre de repasser'], { indice: portrait(p, 'Un tablier, un trousseau de clés, tout son temps.') });
     if (i === 1) { p.vu = pret; return; }
     J.passer(5); C.communiquer(J.m, 'affiche', p.q); son.colle(); annoncer(`Ton affiche est en vitrine du côté ${QUARTIERS[p.q]}`, 'plus');
   },
@@ -94,7 +95,7 @@ const RENCONTRES = {
       if (i === 2) return; J.passer(5);
       if (i === 1) { faireParler(J, p, x.satisfaction >= 45 ? 2 : 1); annoncer('Des amis viendront, c’est promis', 'plus'); return; }
       demande = true; const pire = [...(x.causes?.venue ?? []), ...(x.causes?.rire ?? [])].filter((c) => c.effet < 0).sort((a, b) => a.effet - b.effet)[0];
-      texte = pire ? `« Franchement ? ${contracter(pire.texte)} »` : piocher(J.memo, 'spectateur-rien', T.SPECTATEUR.rien);
+      texte = pire ? `« Franchement ? ${pire.parle ?? contracter(pire.texte)} »` : piocher(J.memo, 'spectateur-rien', T.SPECTATEUR.rien);
     }
   },
 };
@@ -126,15 +127,18 @@ export async function artiste(J, a) {
     if (act === 'fonder') texte = await proposerAssociation(J, a, indice) ?? texte;
     else if (act === 'inviter') { texte = (await negocier(J, a, lieu, indice)).texte; }
     else if (act === 'repeter') { const r = travailler(J, a); texte = r ?? texte; }
+    else if (act === 'spectacle') texte = await proposerSpectacle(J, a) ?? texte; else if (act === 'leur-spectacle') await parlerDuSpectacle(J, a);
     else if (act === 'contrat') texte = await contrat(J, a) ?? texte; else return;
   }
 }
 function propositions(J, a) {
-  const m = J.m, o = moi(J), l = [], programmes = o.programmes.filter((p) => p.format !== 'ouverte'), libres = programmes.filter((p) => !p.plateau.includes(a.id));
+  const m = J.m, o = moi(J), l = [], programmes = o.programmes.filter((p) => p.format !== 'ouverte' && !p.spectacle), libres = programmes.filter((p) => !p.plateau.includes(a.id));
   if (enFondation(J) && !J.memo.membres.includes(a.id)) l.push([{ t: 'Proposer de fonder l’association avec toi', note: `${m.joueur.membres + 1} sur 6`, off: refusDefinitif(J.memo, 'asso', a.id) ? 'Ne changera pas d’avis' : aRefuse(J.memo, 'asso', a.id, m.t) ? 'A dit non pour ce mois-ci' : null }, 'fonder']);
   for (const p of libres.slice(0, 2)) l.push([{ t: `Inviter à jouer ${au(nomLieu(m, p.lieu))}`, note: `${euros(art.cachet(m, a, o))} par date`, off: aRefuse(J.memo, 'jouer', a.id, m.t) ? 'A dit non pour ce mois-ci' : null }, 'inviter', p.lieu]);
   if (!programmes.length) l.push([{ t: 'Proposer une date', off: 'Réserve d’abord une salle' }]); else if (!libres.length) l.push([{ t: 'Proposer une date', off: 'Déjà à l’affiche' }]);
   l.push([{ t: 'Travailler son texte ensemble', note: '60 min', off: m.tour.repetitions?.includes(a.id) ? 'Déjà fait ce mois-ci' : null }, 'repeter']);
+  const x = S.spectacles.spectacleDe(m, a); if (x?.org === 'joueur') l.push([{ t: `Parler de « ${x.titre} »` }, 'leur-spectacle']);
+  else if (!x && a.passages && a.vu >= 1) l.push([{ t: 'Lui proposer un spectacle d’une heure', note: 'tu produis, 30 min' }, 'spectacle']);
   if (!a.contrat && a.vu >= 2) l.push([{ t: 'Proposer un contrat d’agent', note: `environ ${euros(art.exigence(m, a))} par mois` }, 'contrat']);
   l.push([{ t: 'À bientôt' }, 'fin']); return l;
 }

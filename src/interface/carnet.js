@@ -4,13 +4,13 @@ import { LIEUX } from '../sim/params.js';
 import { dateTexte, bilanAnnuel } from '../sim/chronique.js';
 import { annoncer, barre, barreEtat, esc, euros, fourchette, panneau, quitterPanneau, signe } from './ui.js';
 import { basculerSuivi, estSuivi, rappelPromesse } from './memoire.js';
+import { boutonSuivre } from './suivre.js';
+import { annulerFestival, carnetFestival, preparerFestival } from './festival.js';
 import { biographieDe, nomLieu, pct, plateauARefaire, reprenables, reprendre } from './acces.js';
 import { accord, au, contracter, de, le, libellePoste, liste, majuscule, nombre, ordinal, pluriel, s, typographier } from './francais.js';
 import { inviter } from './rencontres.js';
+import { agir, carnetSpectacles } from './spectacles.js';
 const { art, eco, pop, commandes: C } = S;
-
-const ETOILE = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.6 6.1.8-4.5 4.2 1.1 6-5.4-2.9-5.4 2.9 1.1-6L3.2 9.6l6.1-.8z"/></svg>';
-export const boutonSuivre = (memo, a, long = false) => { const suivi = estSuivi(memo, a.id), texte = suivi ? `Tu suis ${a.nom}` : `Suivre ${a.nom}`; return `<button class="suivi${long ? ' long' : ''}" data-a="suivre:${a.id}" aria-pressed="${suivi}" title="${esc(texte)}" ${long ? '' : `aria-label="${esc(texte)}"`}>${ETOILE}${long ? esc(texte) : ''}</button>`; };
 
 const statut = (a) => ({ amateur: accord(a.femme, 'amateur', 'amatrice'), semi: 'semi-pro', pro: accord(a.femme, 'professionnel', 'professionnelle'), star: 'tête d’affiche', retraite: accord(a.femme, 'retiré', 'retirée') + ' de la scène' })[a.statut];
 const mot = (v) => (v < 0.25 ? 'très faible' : v < 0.45 ? 'faible' : v < 0.6 ? 'moyenne' : v < 0.8 ? 'forte' : 'très forte');
@@ -19,6 +19,7 @@ const entree = (prix) => (prix ? `${euros(prix)} l’entrée` : 'entrée au chap
 
 // ---------- Ce mois-ci ----------
 function programme(m, p) {
+  if (p.spectacle) return spectacleIci(m, p);
   const o = m.orgs.joueur, prevision = S.prevoir(m, o, p, eco.offresRivales(m)), couverture = art.couverture(m, p);
   const solde = eco.somme(eco.chargesProgramme(m, o, p)) + eco.somme(eco.recettesProgramme(m, o, p, prevision, 60));
   let h = `<h2>${esc(majuscule(nomLieu(m, p.lieu)))}</h2><p>${pluriel(p.dates, 'date')}, le ${p.jour}, ${entree(p.prix)}. Prévision : ${fourchette(prevision.bas, prevision.haut)} ${prevision.haut > 1 ? 'personnes' : 'personne'} par soir pour ${LIEUX[p.lieu].places} places, soit environ <span class="${solde < 0 ? 'moins-v' : 'plus-v'}">${signe(solde)}</span> avant charges fixes.</p>`;
@@ -31,6 +32,10 @@ function programme(m, p) {
   if (p.format !== 'ouverte' && couverture < 0.99 && p.plateau.length) h += `<p class="moins-v">Tes artistes couvrent ${pct(couverture)} des passages. Des débutants assureront le reste : la qualité en souffrira.</p>`;
   if (plateauARefaire(m, p.lieu)) h += `<div class="rangee"><button class="bouton second" data-a="reprendre:${p.lieu}">Refaire le même plateau (15 min)</button></div>`;
   return h;
+}
+function spectacleIci(m, p) {
+  const o = m.orgs.joueur, x = S.spectacles.spectacle(m, p.spectacle), r = S.prevoir(m, o, p, eco.offresRivales(m)), solde = eco.somme(eco.chargesProgramme(m, o, p)) + eco.somme(eco.recettesProgramme(m, o, p, r, 55));
+  return `<h2>« ${esc(x.titre)} », ${esc(au(nomLieu(m, p.lieu)))}</h2><p>Une heure avec ${esc(art.trouver(m, x.artiste).nom)}. ${pluriel(p.dates, 'date')}, le ${p.jour}, ${entree(p.prix)}. Prévision : ${fourchette(r.bas, r.haut)} ${r.haut > 1 ? 'personnes' : 'personne'} par soir pour ${LIEUX[p.lieu].places} places, soit environ <span class="${solde < 0 ? 'moins-v' : 'plus-v'}">${signe(solde)}</span>.</p>`;
 }
 function aReprendre(m) {
   const l = reprenables(m); if (!l.length) return '';
@@ -66,10 +71,10 @@ function ficheArtiste(J, a) {
   const liens = Object.entries(a.liens).filter(([, v]) => Math.abs(v) > 0.3).map(([id, v]) => [art.trouver(m, id), v]).filter(([x]) => x?.rencontre).slice(0, 4);
   const caractere = a.vu >= 2 ? `Ambition ${mot(a.perso.ambition)}, puissance de travail ${mot(a.perso.travail)}, loyauté ${mot(a.perso.loyaute)}.` : `Tu ne sais pas encore vraiment qui c’est. Fais-${accord(a.femme, 'le', 'la')} jouer deux fois.`;
   const contrat = a.contrat?.org === 'joueur' ? `Contrat jusqu’en ${dateTexte(a.contrat.fin)} : ${euros(a.contrat.mensualite)} par mois contre ${pct(a.contrat.part)} de ses revenus extérieurs (${euros(a.revenusExt ?? 0)} ce mois).` : '';
-  const appels = o.programmes.filter((p) => p.format !== 'ouverte' && !p.plateau.includes(a.id));
+  const appels = o.programmes.filter((p) => p.format !== 'ouverte' && !p.spectacle && !p.plateau.includes(a.id)), heure = S.spectacles.spectacleDe(m, a);
   return `<button class="petit" data-a="onglet:artistes">Retour aux artistes</button>
     <div class="titre-fiche"><h1>${esc(a.nom)}</h1>${boutonSuivre(J.memo, a, true)}</div>
-    <p>${art.age(m, a)} ans, ${esc(a.metier)}, humour ${a.style}, ${statut(a)}. ${esc(majuscule(situation(m, a)))}${ici ? `, aujourd’hui ${ici}` : ''}.</p>
+    <p>${art.age(m, a)} ans, ${esc(a.metier)}, humour ${a.style}, ${statut(a)}. ${esc(majuscule(situation(m, a)))}${ici ? `, aujourd’hui ${ici}` : ''}.${heure ? ` Son spectacle, « ${esc(heure.titre)} », est ${{ ecriture: 'en écriture', rodage: 'en rodage', tournee: 'en tournée' }[heure.phase]}${heure.org === 'joueur' ? '' : `, produit par ${esc(le(m.orgs[heure.org]?.nom ?? 'un concurrent'))}`}.` : ''}</p>
     <p class="doux">« ${esc(a.bio)} »</p>
     ${bio.length ? `<h2>Son histoire</h2><div class="bio">${bio.map((t) => `<p>${esc(t)}</p>`).join('')}</div>` : ''}
     <div class="deux"><div><h2>Sur scène</h2><table>${TECHNIQUES.map(([k, n]) => `<tr><td>${n}</td><td style="width:45%">${barre(a.attr[k] / 100, true)}</td><td class="n">${Math.round(a.attr[k])}</td></tr>`).join('')}<tr><td>Potentiel estimé</td><td></td><td class="n">${bas} à ${haut}</td></tr></table>${art.impression && a.vu >= 2 ? `<p style="margin-top:10px">${esc(art.impression(m, a))}</p>` : ''}${a.signature ? `<p>Son texte signature : <strong>« ${esc(a.signature.titre)} »</strong>.</p>` : ''}</div>
@@ -106,7 +111,11 @@ export function raconterReprise(m, lieu, r) {
   const motif = (t) => (/^«/.test(t) ? t : `${t.charAt(0).toLowerCase()}${t.slice(1).replace(/\.$/, '')}.`);
   return [presents, ...r.absents.map((x) => `${nom(x.id)} ne vient pas : ${motif(contracter(x.motif))}`)].join(' ');
 }
-const ONGLETS = [['mois', 'Ce mois-ci', ongletMois], ['artistes', 'Artistes', ongletArtistes], ['ville', 'La ville', ongletVille], ['comptes', 'Comptes', ongletComptes], ['histoire', 'Chronique', ongletHistoire]];
+// ---------- Projets ----------
+function ongletProjets({ m }) {
+  return `${carnetSpectacles(m) || '<h2>Un spectacle</h2><p>Une heure pour un seul artiste, écrite, rodée ici, puis jouée ailleurs. Cela se propose de vive voix, en le croisant en ville.</p>'}${carnetFestival(m)}`;
+}
+const ONGLETS = [['mois', 'Ce mois-ci', ongletMois], ['projets', 'Projets', ongletProjets], ['artistes', 'Artistes', ongletArtistes], ['ville', 'La ville', ongletVille], ['comptes', 'Comptes', ongletComptes], ['histoire', 'Chronique', ongletHistoire]];
 
 /** Ouvre le carnet à une page { onglet, fiche }. Renvoie la page à rouvrir après une conversation, ou null si le joueur le ferme. */
 export async function ouvrirCarnet(J, { onglet = 'mois', fiche = null } = {}) {
@@ -129,11 +138,13 @@ export async function ouvrirCarnet(J, { onglet = 'mois', fiche = null } = {}) {
   const reponse = await panneau(rendu(), {
     echap: 'ok',
     surClic: (a, bouton, p) => {
-      const [nom, x, y] = a.split(':'); if (nom === 'appeler') return void quitterPanneau(a);
+      const [nom, x, y] = a.split(':'); if (['appeler', 'spectacle', 'festival'].includes(nom)) return void quitterPanneau(a);
       const haut = nom === 'onglet' || nom === 'artiste' || nom === 'reprendre', defile = p.scrollTop; message = ''; actions[nom](x, y); p.innerHTML = typographier(rendu());
       p.scrollTop = haut ? 0 : defile; (p.querySelector(`[data-a="${a}"]`) ?? p).focus({ preventScroll: true, focusVisible: false });
     },
   });
+  if (reponse.startsWith('spectacle:')) { const [, quoi, id] = reponse.split(':'); await agir(J, quoi, S.spectacles.spectacle(m, id)); return { onglet: 'projets' }; }
+  if (reponse.startsWith('festival:')) { await (reponse.endsWith('annuler') ? annulerFestival : preparerFestival)(J); return { onglet: 'projets' }; }
   if (!reponse.startsWith('appeler')) return null;
   const [, lieu, id] = reponse.split(':'); await inviter(J, art.trouver(m, id), lieu, { telephone: true });
   return { onglet: 'artistes', fiche: id };

@@ -40,7 +40,7 @@ export function preparer(m, { org, prog, neutre = null }, bruit = false) {
   const o = { org: { ...org, reputation: neutre?.reputation ?? org.reputation, notoriete: neutre?.notoriete ?? org.notoriete } }, juste = prixJuste(m, o.org, prog, att), n = m.population.length, poids = new Array(n), curieux = new Array(n);
   // Tout ce qui ne dépend pas du segment, calculé une seule fois.
   const commun = K.constante + K.poidsReputation * (o.org.reputation - 50) / 50 + K.poidsNotoriete * att.vedette + K.poidsConfort * (confortReel(org, prog.lieu) - 0.5)
-    + K.poidsFraicheur * (att.fraicheur - 60) + (ouverte ? OUVERTE.poids - OUVERTE.usure * m.usureOuverte : 0), foisDates = Math.pow(prog.dates, K.rendementDates) * alea * (org.id === 'theatre' ? K.evenement : 1);
+    + K.poidsFraicheur * (att.fraicheur - 60) + (ouverte ? OUVERTE.poids - OUVERTE.usure * m.usureOuverte : 0), foisDates = Math.pow(prog.dates, K.rendementDates) * alea * (org.id === 'theatre' ? K.evenement : 1) * (prog.elan ?? 1);
   for (let i = 0; i < n; i++) {
     const s = m.population[i], entendu = portee(m, o.org, prog, s, att.vedette);
     let gout = 0; for (const st of STYLES) gout += s.gouts[st] * att.styles[st];
@@ -48,7 +48,7 @@ export function preparer(m, { org, prog, neutre = null }, bruit = false) {
     const u = commun + K.poidsGout * (gout - 0.25) * 2 + K.poidsFidelite * (s.fid[org.id] ?? 0) - K.poidsDistance * loin[s.q]
       - hesitation(prog.prix, juste, budget(m, s)) + (neutre?.jour ? 0 : K.jour[prog.jour][s.a]) + (att.niveau - attente) * K.poidsNiveau;
     poids[i] = entendu * Math.exp(u) * foisDates;
-    curieux[i] = prog.prix === 0 ? s.n * s.conn * (1 - s.int) * K.curieuxGratuit * entendu : 0;
+    curieux[i] = prog.prix === 0 ? s.n * s.conn * (1 - s.int) * K.curieuxGratuit * entendu * (prog.curieux ?? 1) : 0;
   }
   return { org, prog, att, juste, poids, curieux };
 }

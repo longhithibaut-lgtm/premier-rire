@@ -1,5 +1,5 @@
 // Tous les réglages d’équilibrage du moteur. Rien d’autre ne doit contenir de « nombre magique » important.
-export const VERSION = 3;
+export const VERSION = 4;
 
 export const DEPART = { annee: 2015, mois: 8 }; // septembre 2015
 
@@ -120,7 +120,7 @@ export const TRAJECTOIRES = {
 
 // Ce dont les artistes se souviennent. Poids sur leur attachement ; demi-vie en mois (les trahisons durent).
 export const MEMOIRE = {
-  poids: { 'promesse-tenue': 0.3, 'promesse-trahie': -0.5, cru: 0.35, decourage: -0.4, beni: 0.3, retenu: -0.08, lache: -0.2, soutenu: 0.2, camp: 0.18, contre: -0.3, annule: -0.08, rachat: -0.06, pardon: 0.3, adieu: 0.3, duo: 0.12, ecarte: -0.12, mentor: 0.1 },
+  poids: { 'promesse-tenue': 0.3, 'promesse-trahie': -0.5, cru: 0.35, decourage: -0.4, beni: 0.3, retenu: -0.08, lache: -0.2, soutenu: 0.2, camp: 0.18, contre: -0.3, annule: -0.08, rachat: -0.06, pardon: 0.3, adieu: 0.3, duo: 0.12, ecarte: -0.12, mentor: 0.1, spectacle: 0.35, solidaire: 0.2, exploite: -0.35, four: -0.12, revele: 0.3 },
   demiVie: 72, demiVieTrahison: 150, max: 24, inertieLien: 0.012,
   rancune: 10, delaiPromesse: 4, // mois
   geste: { lien: [-0.25, 0.15], moral: [-0.2, 0.2], parMois: 0.2 }, // ce qu’une conversation peut changer, et le total qu’un mois peut rapprocher
@@ -154,6 +154,7 @@ export const ECONOMIE = {
   // Un lieu s’use avec le public. Sans travaux, il perd son confort, puis la commission de sécurité passe.
   usure: { fixe: 0.0025, parDate: 0.0006, effetConfort: 0.5, entretien: 0.0035, renovation: 0.5, coupDePeinture: 0.3, fermeture: 0.18, alerte: 0.55 },
   fermeture: { equipe: 250, aide: 0.75 }, // quand l’État ferme les salles
+  voisins: 60, // ce que valent, chaque mois, douze fauteuils que l’on ne vendra plus
   comptes: 36, historique: 24, historiqueMax: 90, // mois gardés
 };
 
@@ -180,6 +181,12 @@ export const LIEUX = {
   atelier: { nom: 'L’ancien atelier textile', type: 'local', places: 120, travaux: 42000, loyer: 1450, charges: 700, quartier: 'fonderie', confort: 0.7, tram: 0.8 },
   cinema: { nom: 'L’ancien cinéma', type: 'local', places: 250, travaux: 95000, loyer: 3200, charges: 1500, quartier: 'centre', confort: 0.8, tram: 0.9 },
 };
+// Là où se tient un festival. Personne n’y joue le reste de l’année. air : à quel point on est dehors.
+export const SCENES_FESTIVAL = {
+  square: { nom: 'Le square du Bollwerk', ou: 'au square', type: 'festival', places: 260, quartier: 'centre', confort: 0.4, tram: 0.6 }, rues: { nom: 'Les bars et les rues du centre', ou: 'dans les bars et les rues du centre', type: 'festival', places: 480, quartier: 'centre', confort: 0.45, tram: 0.7 },
+  place: { nom: 'La grande place', ou: 'sur la grande place', type: 'festival', places: 1300, quartier: 'centre', confort: 0.5, tram: 0.8 }, parvis: { nom: 'Le Grand Théâtre et son parvis', ou: 'au Grand Théâtre et sur son parvis', type: 'festival', places: 2600, quartier: 'centre', confort: 0.7, tram: 0.9 },
+};
+Object.assign(LIEUX, SCENES_FESTIVAL);
 export const DATES_CLUB = 26;
 
 export const CONCURRENCE = {
@@ -224,3 +231,68 @@ export const VILLES = { Paris: 62, Lyon: 30, Marseille: 27, Toulouse: 27, Nantes
 export const CLASSEMENT = { inertie: 0.018, culture: 0.4, public: 24, publicPlein: 4500, artistes: 12, artistesPlein: 50, parEtoile: 4, etoilesMax: 12, rayonnement: 0.35, rayonnementMax: 8 };
 
 export const CHRONIQUE = { max: 900, anecdotes: 36, nouvelles: 180, carriereMax: 60, faitsParAn: 6 };
+
+// ---------- Les métiers ----------
+// PRODUCTEUR. Une heure à soi : écrite, rodée devant de vrais gens, puis jouée de ville en ville.
+export const SPECTACLE = {
+  ecriture: [1, 6], parts: [0.25, 0.7], // mois d’écriture ; part de la recette nette laissée à l’artiste
+  avance: { base: 180, niveau: 7, seuil: 35 }, // ce que l’artiste touche par mois pour écrire au lieu de faire autre chose
+  creation: { // décor, lumière, musique, photos : payés quand l’écriture se termine
+    modeste: { nom: 'Un tabouret et une lampe', cout: 500, plafond: 0, renom: 0 },
+    soigne: { nom: 'Une vraie lumière, une vraie affiche', cout: 1900, plafond: 2, renom: 0.05 },
+    ambitieux: { nom: 'Décor, musique originale, film', cout: 6500, plafond: 4, renom: 0.12 },
+  },
+  // Ce que vaudra le spectacle une fois mûr, sur la même échelle que le niveau d’un artiste.
+  plafond: { ecriture: 0.14, signature: 6, textes: 1.5, matiere: 45, vert: 13, talent: 0.16, mois: [-9, -3.5, 0, 1.5, 2.5, 3], alea: 4, marge: [2, 130] }, // plus on est déjà bon, moins une heure peut surprendre
+  brut: 0.72, // le premier soir, on n’entend que les trois quarts de ce qu’il deviendra
+  rodage: { gain: 0.082, public: 28, seul: 0.35, lasse: 0.03 }, // une salle vide n’apprend presque rien ; local : le public finit par l’avoir vu
+  vuIci: 1300,
+  metteurs: { // apport : points de qualité si l’entente est bonne. rode : vitesse du rodage.
+    horloger: { cout: 1300, apport: 5, rode: 1.35, risque: 0.15 }, accoucheur: { cout: 1800, apport: 7, rode: 1, risque: 0.2 },
+    bulldozer: { cout: 2300, apport: 11, rode: 1.1, risque: 0.55 }, copain: { cout: 450, apport: 2, rode: 1, risque: 0 },
+  },
+  // jauge : places. garde : part de la recette que la salle conserve. frais : route, hôtel, régie, affiches, par date.
+  jauges: {
+    cafe: { nom: 'Cafés-théâtres', places: 60, prix: 12, garde: 0.38, frais: 95 }, salle: { nom: 'Salles de 250 places', places: 250, prix: 18, garde: 0.3, frais: 820 },
+    theatre: { nom: 'Théâtres de 700 places', places: 700, prix: 26, garde: 0.18, frais: 5600 },
+    // Un Zénith ne se remplit pas depuis Mulhouse : un producteur national avance les frais et garde l’essentiel, gains et pertes.
+    zenith: { nom: 'Zénith, en coproduction', places: 2500, prix: 34, garde: 0.1, frais: 38000, tienne: 0.22 },
+  },
+  rythmes: [4, 7, 10, 14], delai: 2, // les salles se réservent deux mois à l’avance
+  demande: { base: 15, echelle: 14.5, popularite: 0.45, puissanceMode: 0.7, ville: 22, puissanceVille: 0.55, revisite: 0.6, oubli: 18, prix: 1.5, concurrence: 0.05, capte: 0.5, bourgades: [7, 12] },
+  prixJuste: { base: 9, notoriete: 0.34, places: 0.004 },
+  garantie: { base: 48, niveau: 1.4, notoriete: 3.4, lien: 0.2 }, // cachet minimum par date : en tournée, on vit surtout de sa part
+  renommee: { depart: 0.42, critique: 0.75, inertie: 0.13, seuil: 38, pente: 50, vieillit: 10, usure: 0.045 },
+  notoriete: { gain: 0.3, puissance: 0.27, plafond: 88 }, avenant: 6, // tous les six mois, l’artiste regarde ce qu’il vaut maintenant
+  revelation: { note: 4, sous: 32, gain: [5, 14] },
+  fatigue: { confort: 5, travail: 5, monte: 0.035, repos: 0.07, alerte: 0.55, rupture: 0.95 },
+  envie: [20, 16], // au bout de deux ou trois ans, l’artiste a autre chose à dire : on ne rejoue pas la même heure toute sa vie
+  arret: 0.55, // part des frais dus pour les dates déjà signées quand on arrête une tournée
+  bureau: 950, // au-delà d’un spectacle à la fois, il faut quelqu’un pour tenir les plannings
+  captation: { cout: 1900, base: 260, puissance: 1.5, notoriete: [2, 7] },
+  exigence: { part: 0.28, vedette: 0.46, lien: 0.08, envie: 0.47 },
+  rival: { chance: 0.022, caisse: 11000, niveau: 50, rythme: 6 },
+  comptes: 40, archives: 36,
+};
+
+// FESTIVAL. Un rendez-vous par an, préparé des mois à l’avance, joué en quelques jours, avec le ciel qu’il fera.
+export const FESTIVAL = {
+  // fixe et jour : scène, son, sécurité. delai : mois de préparation au minimum. renom : jusqu’où ce format peut faire connaître un festival.
+  scenes: {
+    square: { titre: 'Une scène au square', fixe: 480, jour: 260, delai: 2, air: 1, renom: 26, effort: 0.16, tetes: 1 }, rues: { titre: 'Les bars et les rues du centre', fixe: 1900, jour: 900, delai: 3, air: 0.35, renom: 50, effort: 0.22, tetes: 2 },
+    place: { titre: 'La grande place', fixe: 11000, jour: 4800, delai: 5, air: 1, renom: 78, effort: 0.3, tetes: 3 }, parvis: { titre: 'Le Grand Théâtre et son parvis', fixe: 29000, jour: 11500, delai: 7, air: 0.6, renom: 100, effort: 0.36, tetes: 4 },
+  },
+  jours: [1, 2, 3, 4], prix: [0, 5, 10, 15, 25, 35], jeunes: [0, 4, 8, 12], avenir: 16, // mois à l’avance, au plus
+  passages: 6, defraiement: 45, acompte: 0.3, parTete: 4.6, buvette: 2.4, chapeau: 0.5, // coûts et recettes par spectateur
+  abri: 3.4, com: { discret: { nom: 'Des affichettes', cout: 90, portee: 0.1 }, normal: { nom: 'Affiches et presse locale', cout: 380, portee: 0.28 }, large: { nom: 'Tout le Grand Est', cout: 1300, portee: 0.5 } }, puissanceCom: 0.75,
+  elan: { base: 2.2, renommee: 3.4 }, curieux: 14, // on y passe par hasard, une glace à la main
+  saison: [0.35, 0.4, 0.55, 0.75, 0.95, 1.1, 1.05, 0.95, 1.05, 0.8, 0.5, 0.45], froid: [0.75, 0.7, 0.45, 0.25, 0.08, 0, 0, 0, 0.05, 0.25, 0.55, 0.7], pluie: [0.5, 0.45, 0.42, 0.4, 0.38, 0.36, 0.28, 0.3, 0.32, 0.4, 0.48, 0.52], degat: 0.62, protege: 0.25,
+  visiteurs: { base: 3900, puissance: 1.5, vedette: 1, concurrence: 0.6, prix: 1.9, juste: [4, 10, 6], humeur: 0.28 }, // juste : ce que l’on trouve normal de payer par jour, plus la renommée, plus l’affiche
+  tetes: { base: 1500, puissance: 2.1, coef: 17000, tot: 0.85, tard: 1.3, affluence: 0.007, pays: 7, attache: 0.45 },
+  partenaires: { commercants: { nom: 'Les commerçants du centre', base: 160, renommee: 9, public: 0.35, chance: 0.92 }, brasserie: { nom: 'Une brasserie, avec son logo partout', base: 500, renommee: 34, public: 1.1, chance: 0.7, reputation: -2.5 }, banque: { nom: 'Le Crédit rhénan', base: 400, renommee: 130, public: 1.6, chance: 0.75, seuil: 30 } },
+  mairie: { part: 0.3, max: 26000, chance: 0.3, gratuit: 1.35 },
+  renommee: { depart: 4, inertie: 0.21, chute: 0.4, absence: 0.72, note: [36, 40] }, usure: { formule: 0.05, affiche: 0.09, neuf: 0.22, effet: 0.45 },
+  note: { base: 44, moyenne: 0.72, affiche: 0.85, monde: 17, attente: 0.17 }, // plus un festival est connu, plus on lui en demande
+  equipe: { repos: 0.032, seuil: 0.45, malus: 22, asso: 0.8 }, laureat: { base: 4, renommee: 0.13, local: 12 }, installe: 0.12,
+  rayonnement: 0.42, institution: { editions: 10, renommee: 45 }, annonce: 0.17, rival: { chance: 0.013, caisse: 3200, max: 2, age: 34 }, archives: 40,
+};

@@ -10,6 +10,8 @@ import { melanger, piocher } from './memoire.js';
 import { nomLieu, plateauARefaire, reprenables, reprendre } from './acces.js';
 import { raconterReprise } from './carnet.js';
 import { accord, contracter, du, le, liste, majuscule, pluriel } from './francais.js';
+import { aRoder, datesIci, programmerIci } from './spectacles.js';
+import { auSquare, empecheFestival, monFestival, preparerFestival } from './festival.js';
 import * as son from '../affichage/son.js';
 const { art, eco, commandes: C } = S;
 
@@ -59,14 +61,19 @@ const choixReprise = (m, lieu) => {
   return plateauARefaire(m, lieu) ? [[{ t: 'Refaire le même plateau', note: '15 min' }, 'refaire']] : [];
 };
 const choixSoiree = (J, p, pret) => [{ t: avantLe(J) ? 'Attendre ici jusqu’à la soirée' : 'Lancer la soirée', note: 'termine la journée', off: pret ? null : 'Personne à l’affiche' }, 'jouer'];
+// Les spectacles que tu produis se rodent ici comme une soirée ordinaire.
+const choixRodage = (m, lieu) => aRoder(m).map((x) => [{ t: datesIci(m, lieu)?.spectacle === x.id ? `Changer les dates de « ${x.titre} »` : `${x.phase === 'rodage' ? 'Roder' : 'Jouer'} « ${x.titre} » ici`, note: '20 min' }, 'roder', x]);
+const detailRodage = (m, lieu) => { const p = datesIci(m, lieu), x = p && S.spectacles.spectacle(m, p.spectacle); return x ? `\n\n« ${x.titre} », ${du(art.trouver(m, x.artiste).nom).replace(/^du /, 'de ')} : ${pluriel(p.dates, 'date')}, le ${p.jour}.` : ''; };
 const estPret = (p) => p && (p.format === 'ouverte' || p.plateau.length > 0);
 
 export async function salle(J, lieu) {
-  const m = J.m, p = S.programme(m, lieu), P = PATRONS[lieu], autres = Object.values(m.orgs).filter((x) => !x.ferme && x.id !== 'joueur' && x.programmes.some((q) => q.lieu === lieu && !q.invites));
+  const m = J.m, p = S.programme(m, lieu), solo = datesIci(m, lieu), P = PATRONS[lieu], autres = Object.values(m.orgs).filter((x) => !x.ferme && x.id !== 'joueur' && x.programmes.some((q) => q.lieu === lieu && !q.invites));
   const etat = p ? `\n\nTu as ${pluriel(p.dates, 'date')}, le ${p.jour}. ${p.format === 'ouverte' ? 'Scène ouverte.' : p.plateau.length ? `À l’affiche : ${liste(p.plateau.map((id) => art.trouver(m, id)?.nom))}.` : 'Personne n’est encore à l’affiche.'}` : '';
-  const texte = `${piocher(J.memo, `patron-${lieu}-${p ? 'pret' : 'vide'}`, p ? P.pret : P.vide)}${etat}${autres.length ? `\n\nAutre programmation ici : ${liste(autres.map((x) => x.nom))}.` : ''}`;
-  const l = [...(p ? [choixSoiree(J, p, estPret(p))] : []), ...choixReprise(m, lieu), [{ t: p ? 'Changer la programmation' : 'Réserver des dates', note: '20 min' }, 'prog'], ...(p ? [[{ t: 'Annuler ces dates' }, 'annuler']] : []), [{ t: 'À plus tard' }, 'fin']];
-  const [, act] = await proposer(P.nom, texte, l);
+  const texte = `${piocher(J.memo, `patron-${lieu}-${p || solo ? 'pret' : 'vide'}`, p || solo ? P.pret : P.vide)}${etat}${detailRodage(m, lieu)}${autres.length ? `\n\nAutre programmation ici : ${liste(autres.map((x) => x.nom))}.` : ''}`;
+  const l = [...(p || solo ? [choixSoiree(J, p, estPret(p) || solo)] : []), ...choixRodage(m, lieu), ...choixReprise(m, lieu), [{ t: p ? 'Changer la programmation' : 'Réserver des dates', note: '20 min' }, 'prog'], ...(p ? [[{ t: 'Annuler ces dates' }, 'annuler']] : []), ...(solo ? [[{ t: 'Annuler les dates du spectacle' }, 'annuler-solo']] : []), [{ t: 'À plus tard' }, 'fin']];
+  const [, act, x] = await proposer(P.nom, texte, l);
+  if (act === 'roder') return programmerIci(J, lieu, x);
+  if (act === 'annuler-solo' && reussi(C.annulerSpectacle(m, solo.spectacle))) return void annoncer('Dates rendues');
   if (act === 'jouer') return J.lancer(lieu);
   if (act === 'prog') return programmer(J, lieu);
   if (act === 'refaire') return refaire(J, lieu, P.nom);
@@ -89,8 +96,9 @@ export async function local(J, lieu) {
 async function monClub(J, lieu) {
   const m = J.m, o = moi(J), L = LIEUX[lieu], p = S.programme(m, lieu), etat = o.baux.find((b) => b.lieu === lieu)?.etat, renovation = etat < 0.85 && C.renover ? eco.coutRenovation(m, o, lieu) : 0;
   const usure = etat === undefined ? '' : etat > 0.85 ? '' : etat > 0.6 ? '\n\nLes fauteuils se fatiguent. Le public commence à le voir.' : '\n\nLa moquette colle et une ampoule sur trois a pris sa retraite. La commission de sécurité ne tardera pas.';
-  const l = [choixSoiree(J, p, estPret(p)), ...choixReprise(m, lieu), [{ t: 'Changer la programmation', note: '20 min' }, 'prog'], ...(renovation ? [[{ t: 'Rénover la salle', note: euros(renovation), off: o.tresorerie < renovation ? 'Pas assez d’argent' : null }, 'renover']] : []), [{ t: 'Rendre les clés pour de bon' }, 'rendre'], [{ t: 'Fermer la porte' }, 'fin']];
-  const [, act] = await proposer(nomLieu(m, lieu), `Ton club. ${L.places} places, ${p ? `${pluriel(p.dates, 'soir')} par mois` : 'aucune date prévue'}, loyer et charges de ${euros(eco.loyerReel(m, lieu))} par mois.${usure}`, l);
+  const l = [choixSoiree(J, p, estPret(p) || datesIci(m, lieu)), ...choixRodage(m, lieu), ...choixReprise(m, lieu), [{ t: 'Changer la programmation', note: '20 min' }, 'prog'], ...(renovation ? [[{ t: 'Rénover la salle', note: euros(renovation), off: o.tresorerie < renovation ? 'Pas assez d’argent' : null }, 'renover']] : []), [{ t: 'Rendre les clés pour de bon' }, 'rendre'], [{ t: 'Fermer la porte' }, 'fin']];
+  const [, act, x] = await proposer(nomLieu(m, lieu), `Ton club. ${L.places} places, ${p ? `${pluriel(p.dates, 'soir')} par mois` : 'aucune date prévue'}, loyer et charges de ${euros(eco.loyerReel(m, lieu))} par mois.${detailRodage(m, lieu)}${usure}`, l);
+  if (act === 'roder') return programmerIci(J, lieu, x);
   if (act === 'jouer') return J.lancer(lieu);
   if (act === 'prog') return programmer(J, lieu);
   if (act === 'refaire') return refaire(J, lieu, nomLieu(m, lieu));
@@ -138,18 +146,20 @@ export const LIEUX_PUBLICS = {
   async tribunal(J) {
     const m = J.m, o = moi(J), n = m.joueur.membres, noms = J.memo.fondateurs;
     if (o.statut === 'association') { await dire(GREFFE, `« ${o.nom}. Volume 74, folio 12. ${piocher(J.memo, 'greffe', REPLIQUES.greffe)} »`); return; }
-    const i = await dire(GREFFE, `« En droit local, il faut sept fondateurs. Six autres personnes, et vous. Vous en avez ${n}. »${noms.length ? `\n\nSur ta feuille : ${liste(noms)}.` : ''}\n\nUne association donne droit aux subventions, à une assurance et aux bénévoles.`, [{ t: `Déposer les statuts de « ${o.nom} »`, note: '45 min', off: n < 6 ? `Encore ${6 - n} à convaincre` : null }, 'Revenir plus tard']);
+    const i = await dire(GREFFE, `« En droit local, il faut sept fondateurs : vous, et six autres. Vous en avez trouvé ${n}. »${noms.length ? `\n\nSur ta feuille : ${liste(noms)}.` : ''}\n\nUne association donne droit aux subventions, à une assurance et aux bénévoles.`, [{ t: `Déposer les statuts de « ${o.nom} »`, note: '45 min', off: n < 6 ? `Encore ${6 - n} à convaincre` : null }, 'Revenir plus tard']);
     if (i === 0 && reussi(C.fonderAssociation(m))) { J.passer(45); son.succes(); await dire(GREFFE, '« Objet de l’association : “faire rire Mulhouse”. Bon courage. » Elle tamponne. Elle a presque souri.', ['Encadrer le récépissé']); }
   },
   async mairie(J) {
     const m = J.m, V = m.mairie, off = peutDemander(m, moi(J));
     const humeur = V.candidats ? `« Les élections approchent. Tout le monde aime la culture, en ce moment. »${V.soutien ? `\n\nTu soutiens ${V.soutien}.` : ''}` : V.relation > 0.5 ? '« Ah, enfin quelqu’un qui remplit des salles et pas seulement des dossiers. »' : `« ${accord(V.maire.femme, 'Le maire', 'La maire')} me demande souvent à quoi sert l’humour. Aidez-moi à lui répondre. »`;
-    const l = [[{ t: 'Déposer une demande de subvention', note: '45 min', off }, 'aide'], [{ t: 'Prendre un café avec l’adjointe', note: '40 min', off: J.jour.cafe ? 'Déjà fait ce mois-ci' : null }, 'cafe'], ...(V.candidats && !V.soutien ? V.candidats.map((c) => [{ t: `Soutenir publiquement ${c.nom}`, note: `priorité ${c.priorite}` }, 'soutien', c.nom]) : []), [{ t: 'Au revoir' }, 'fin']];
+    const l = [[{ t: 'Déposer une demande de subvention', note: '45 min', off }, 'aide'], [{ t: 'Prendre un café avec l’adjointe', note: '40 min', off: J.jour.cafe ? 'Déjà fait ce mois-ci' : null }, 'cafe'], [{ t: monFestival(m) ? 'Préparer la prochaine édition du festival' : 'Proposer un festival à la ville', note: '60 min', off: empecheFestival(m) }, 'festival'], ...(V.candidats && !V.soutien ? V.candidats.map((c) => [{ t: `Soutenir publiquement ${c.nom}`, note: `priorité ${c.priorite}` }, 'soutien', c.nom]) : []), [{ t: 'Au revoir' }, 'fin']];
     const [, act, nom] = await proposer(`${V.adjointe}, adjointe à la culture`, `${humeur}\n\nLa mairie regarde combien de monde tu touches, surtout les jeunes, les quartiers modestes et les entrées libres. Priorité ${du(V.maire.nom)} : ${V.maire.priorite}.`, l);
     if (act === 'aide' && reussi(C.demanderSubvention(m))) { J.passer(45); annoncer('Dossier déposé, réponse à la fin du mois', 'plus'); }
+    if (act === 'festival') return preparerFestival(J);
     if (act === 'cafe') { J.passer(40); J.jour.cafe = true; C.recevoir(m); annoncer('L’adjointe te connaît un peu mieux', 'plus'); }
     if (act === 'soutien' && await confirmer(nom, 'Un soutien public ne se reprend pas. Si l’autre camp gagne, la mairie s’en souviendra.', `Soutenir ${nom}`) && reussi(C.soutenir(m, nom))) annoncer(`Tu soutiens ${nom}. Tout le monde le sait.`);
   },
+  square: auSquare,
   async banque(J) {
     const m = J.m, o = moi(J), libres = ['mercerie', 'atelier', 'cinema'].filter((l) => !S.locataire(m, l)), dette = o.prets.reduce((t, p) => t + p.mensualite * p.reste, 0);
     const l = [...libres.map((x) => { const a = eco.avisBanque(m, o, x, { dates: 8, prix: 8 }); return [{ t: `Un club dans ${le(LIEUX[x].nom)}`, note: a.montant ? `jusqu’à ${euros(a.montant)}` : 'refus probable' }, x]; }), [{ t: 'Ressortir' }, 'fin']];

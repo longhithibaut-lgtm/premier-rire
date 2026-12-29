@@ -255,7 +255,7 @@ export function creerSoiree(show, troupe) {
 
   async function jouer(ui) {
     let bonus = 0; const vues4 = [1, 3], moment = show.passages.length > 1 ? 1 : 0;
-    son.volumeMusique(0.05);
+    son.volumeMusique(0.05); son.entrerSalle(show.places, show.public);
     ui.passage(show.nomLieu, `${show.public} personnes pour ${show.places} places`);
     await attendre(2.6); son.applaudir(1.6, 0.4);
     for (let i = 0; i < show.passages.length; i++) {
@@ -263,24 +263,24 @@ export function creerSoiree(show, troupe) {
       if (i === moment && INCIDENTS.length) {
         const inc = INCIDENTS[piocher('i', INCIDENTS.length)[0]], qui = { nom: a.nom, femme: !!a.femme }, dit = (x) => (typeof x === 'function' ? x(qui) : x); coupeVers(2); rapide = false;
         const n = await ui.decision(inc.titre, dit(inc.texte), inc.choix.map((c) => c.t)), c = inc.choix[n], reussi = Math.random() < c.p || !c.ko, r = reussi ? c.ok : c.ko;
-        bonus += r[1]; if (r[1] > 2) { hilarite = 0.9; son.rire(0.9, show.public); son.succes(); } else if (r[1] < 0) son.echec();
+        bonus += r[1]; if (r[1] > 2) { hilarite = 0.9; son.rire(0.9, show.public); son.succes(); } else if (r[1] < 0) son.oooh(0.6, show.public);
         await ui.decision(inc.titre, dit(r[0]), ['Continuer la soirée']);
       }
       if (artiste) { scene.remove(artiste); }
       artiste = personne({ ...a.look, micro: true, fin: true }); artiste.position.set(-3, hS, zS + 0.2); scene.add(artiste); cible = 0; geste = 0; coupeVers(0);
-      ui.passage(a.nom, a.metier ? `${a.age} ans, ${a.metier}` : 'Tête d’affiche'); son.applaudir(1.5, 0.45); await attendre(2.4);
+      ui.passage(a.nom, a.metier ? `${a.age} ans, ${a.metier}` : 'Tête d’affiche'); son.applaudir(1.5, 0.45); await attendre(2.4); son.enScene(true);
       for (const [n, k] of piocher(a.style, SCENE[a.style].length, 2).entries()) {
         const l = SCENE[a.style][k]; coupeVers(vues4[(i + n) % 2]); geste = 0.55; cible = (Math.random() - 0.5) * 1.8;
         ui.replique(l[0]); await attendre(1.5 + l[0].length * 0.034); geste = 0.15; await attendre(0.35);
         ui.replique(l[1]); geste = 0.9; await attendre(0.5 + l[1].length * 0.022);
         const f = Math.max(0, Math.min(1, (p.qualite - 28 + (Math.random() - 0.5) * 24) / 62));
         coupeVers(n ? 2 : 0); geste = 0.1;
-        if (f > 0.16) { hilarite = 0.25 + f * 0.8; if (!rapide) son.rire(f, show.public); } else if (!rapide) son.echec();
+        if (f > 0.16) { hilarite = 0.25 + f * 0.8; if (!rapide) son.rire(f, show.public); } else if (!rapide) son.bide(f, show.public);
         ui.reaction(f); await attendre(1.6 + f);
       }
-      ui.replique(''); ui.note(p.qualite); if (!rapide) { son.applaudir(1.6, 0.25 + p.qualite / 140); if (i === show.passages.length - 1) son.batterie(); } hilarite = p.qualite / 180; await attendre(1.9);
+      ui.replique(''); ui.note(p.qualite); son.enScene(false); if (!rapide) { son.applaudir(1.6, 0.25 + p.qualite / 140); if (i === show.passages.length - 1) son.batterie(); } hilarite = p.qualite / 180; await attendre(1.9);
     }
-    fini = true; son.volumeMusique(0.16);
+    fini = true; son.volumeMusique(0.16); son.sortirSalle();
     return bonus;
   }
   function liberer() {

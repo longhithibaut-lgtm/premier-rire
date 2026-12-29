@@ -6,7 +6,7 @@ export const locataire = (m, lieu) => Object.values(m.orgs).find((o) => !o.ferme
 // Les noms dans une phrase : « au Triangle », « à la salle des Tisserands », « dans l’ancien cinéma », « à Trop Tôt ».
 export const auNom = (nom) => (/^Le /.test(nom) ? `au ${nom.slice(3)}` : /^La /.test(nom) ? `à la ${nom.slice(3)}` : /^Les /.test(nom) ? `aux ${nom.slice(4)}` : /^L’/.test(nom) ? `à l’${nom.slice(2)}` : /^Chez /.test(nom) ? `chez ${nom.slice(5)}` : `à ${nom}`);
 export const duNom = (nom) => (/^Le /.test(nom) ? `du ${nom.slice(3)}` : /^La /.test(nom) ? `de la ${nom.slice(3)}` : /^Les /.test(nom) ? `des ${nom.slice(4)}` : /^L’/.test(nom) ? `de l’${nom.slice(2)}` : `de ${nom}`);
-export const dansLieu = (lieu) => (LIEUX[lieu].type === 'local' ? `dans ${LIEUX[lieu].nom.replace(/^L’/, 'l’')}` : LIEUX[lieu].nom.startsWith('Café') ? `au ${LIEUX[lieu].nom}` : auNom(LIEUX[lieu].nom));
+export const dansLieu = (lieu) => LIEUX[lieu].ou ?? (LIEUX[lieu].type === 'local' ? `dans ${LIEUX[lieu].nom.replace(/^L’/, 'l’')}` : LIEUX[lieu].nom.startsWith('Café') ? `au ${LIEUX[lieu].nom}` : auNom(LIEUX[lieu].nom));
 export const duLieu = (lieu) => duNom(LIEUX[lieu].nom);
 export const majuscule = (t) => t.charAt(0).toUpperCase() + t.slice(1);
 

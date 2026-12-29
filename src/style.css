@@ -105,6 +105,7 @@ tr.clic { cursor: pointer; } tr.clic:hover td { background: var(--lessive-2); }
 .suivi.long { display: inline-flex; align-items: center; gap: 8px; line-height: 1.2; background: var(--blanc); padding: 7px 13px; font-weight: 700; font-size: 15px; }
 .titre-fiche { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 16px; margin-top: 10px; }
 .bio p { font-size: 17px; margin-bottom: 7px; }
+#panneau details { border-top: 1px solid var(--lessive-2); padding: 7px 0; } #panneau details summary { cursor: pointer; } #panneau details p { margin: 6px 0; } .etoiles { color: var(--garance); letter-spacing: .06em; white-space: nowrap; }
 .alerte { background: var(--blanc); border-left: 6px solid var(--garance); border-radius: 4px; padding: 11px 15px; margin: 12px 0; font-weight: 600; }
 
 #titre-jeu { font-size: min(clamp(56px, 9vw, 104px), 12vh) !important; line-height: .86 !important; letter-spacing: -.05em !important; color: var(--garance); margin: 6px 0 14px; }

@@ -25,6 +25,12 @@ const migrations = {
     }
     return m;
   },
+  // 3 → 4 : les métiers. Personne n’en exerçait encore : on ouvre des registres vides.
+  3(m) {
+    Object.assign(m, { version: 4, spectacles: [], festivals: [], deplaces: {}, des: { rng: (m.graine ^ 0x5bd1e995) >>> 0 } });
+    for (const a of m.artistes) a.spectacle ??= null;
+    return m;
+  },
 };
 
 export function restaurer(texte) {

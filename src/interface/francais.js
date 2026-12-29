@@ -31,7 +31,7 @@ const composer = (formes) => (nom) => {
   const { article, reste } = analyser(nom);
   return formes[article] !== undefined ? formes[article] + reste : (elide(reste) ? formes.elision : formes.nu) + reste;
 };
-/** « le Bretzel penché », « l’ancien cinéma », « chez Klapper » */
+/** « le Bretzel penché », « l’ancien cinéma », « chez Personne » */
 export const le = composer({ le: 'le ', la: 'la ', les: 'les ', 'l’': 'l’', chez: 'chez ', nu: '', elision: '' });
 /** « au Bretzel penché », « à la salle des Tisserands », « à l’hôtel de ville » */
 export const au = composer({ le: 'au ', la: 'à la ', les: 'aux ', 'l’': 'à l’', chez: 'chez ', nu: 'à ', elision: 'à ' });

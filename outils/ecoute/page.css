@@ -1,0 +1,25 @@
+:root {
+  --indigo: #20275c; --indigo-nuit: #161b43; --garance: #c4264b; --garance-fonce: #9e1838; --jonquille: #ffc63a; --lessive: #e4ecf8; --lessive-2: #cfdcf0; --blanc: #fff; --menthe: #1d7a6e; --texte-2: #4b5488;
+  --motif: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='44' height='44' viewBox='0 0 44 44'%3E%3Cg fill='%23fff'%3E%3Cellipse cx='22' cy='9' rx='4' ry='6'/%3E%3Cellipse cx='22' cy='35' rx='4' ry='6'/%3E%3Cellipse cx='9' cy='22' rx='6' ry='4'/%3E%3Cellipse cx='35' cy='22' rx='6' ry='4'/%3E%3C/g%3E%3Cpath d='M14 19h16a8 8 0 0 1-16 0z' fill='%23ffc63a'/%3E%3Cg fill='%23ffc63a'%3E%3Ccircle cx='2' cy='2' r='3'/%3E%3Ccircle cx='42' cy='2' r='3'/%3E%3Ccircle cx='2' cy='42' r='3'/%3E%3Ccircle cx='42' cy='42' r='3'/%3E%3C/g%3E%3C/svg%3E");
+}
+* { box-sizing: border-box; margin: 0; }
+body { background: var(--lessive); color: var(--indigo); font: 500 16px/1.45 "Bricolage Grotesque Variable", system-ui, sans-serif; padding-bottom: 190px; }
+button, input { font: inherit; color: inherit; } button { cursor: pointer; border: 0; }
+:focus-visible { outline: 3px solid var(--jonquille); outline-offset: 2px; }
+header { background: var(--indigo); color: var(--blanc); padding: 58px max(20px, calc(50vw - 540px)) 26px; position: relative; }
+header::before { content: ""; position: absolute; inset: 0 0 auto; height: 26px; background: var(--garance) var(--motif) center / 26px; }
+h1 { font-size: clamp(32px, 5vw, 46px); font-weight: 800; letter-spacing: -.025em; line-height: 1.05; }
+header p { margin-top: 10px; max-width: 62ch; }
+main { padding: 8px max(20px, calc(50vw - 540px)) 30px; }
+section { margin-top: 34px; } h2 { font-size: 24px; font-weight: 800; letter-spacing: -.015em; } section > p { color: var(--texte-2); max-width: 70ch; margin-top: 2px; }
+ul { list-style: none; padding: 0; margin-top: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 500px), 1fr)); gap: 8px; }
+li { display: grid; grid-template-columns: 1fr auto auto; background: var(--blanc); border-radius: 6px; overflow: hidden; }
+li button { background: transparent; } li .jouer { text-align: left; padding: 10px 14px; } li .jouer strong { display: block; font-weight: 700; } li .jouer small { font-size: 14px; color: var(--texte-2); }
+li .jouer:hover { background: var(--lessive-2); } li.joue .jouer { background: var(--jonquille); } li.joue small { color: var(--indigo); }
+li .avis { padding: 0 12px; font-size: 14px; font-weight: 650; color: var(--texte-2); border-left: 1px solid var(--lessive-2); white-space: nowrap; } li .avis:hover { background: var(--lessive-2); color: var(--indigo); }
+li .avis[aria-pressed=true] { color: var(--blanc); background: var(--menthe); } li .avis.non[aria-pressed=true] { background: var(--garance); }
+footer { position: fixed; inset: auto 0 0; background: var(--indigo); color: var(--blanc); padding: 12px max(20px, calc(50vw - 540px)) 14px; }
+.volumes { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 4px 20px; } .volumes label { display: grid; font-size: 14px; font-weight: 650; } input[type=range] { width: 100%; accent-color: var(--jonquille); height: 24px; }
+.bilan { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin-top: 8px; } .bilan button { background: var(--garance); color: var(--blanc); border-radius: 6px; padding: 9px 16px; font-weight: 700; } .bilan button:hover { background: var(--garance-fonce); } #stop { background: var(--blanc); color: var(--indigo); } #stop:hover { background: var(--lessive-2); }
+#dit { font-size: 14px; }
+@media (max-width: 560px) { li { grid-template-columns: 1fr 1fr; } li .jouer { grid-column: 1 / -1; } li .avis { padding: 9px; border-top: 1px solid var(--lessive-2); } .volumes { grid-template-columns: 1fr 1fr; } body { padding-bottom: 230px; } }

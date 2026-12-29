@@ -11,7 +11,7 @@ export const CARACTERES = {
   trac: {
     nom: 'doute beaucoup',
     indices: ['Parle surtout à ses chaussures.', 'Garde les deux mains dans ses poches, même pour dire bonjour.', 'Rit très vite, puis s’excuse d’avoir ri.'],
-    argument: '« Personne ne te demandera de prendre la parole aux réunions. Promis. »',
+    argument: '« Tu monteras quand tu voudras. Personne ne te poussera, pas même moi. »',
   },
   travail: {
     nom: 'travaille sans arrêt',
@@ -30,7 +30,7 @@ export const CARACTERES = {
   },
   mefiance: {
     nom: 'se méfie des promesses',
-    indices: ['Te regarde comme un contrat sans paragraphe 4.', 'Te demande deux fois ton nom.', 'Recule d’un pas quand tu dis « projet ».'],
+    indices: ['Te regarde comme un contrat où il manquerait une page.', 'Te demande deux fois ton nom.', 'Recule d’un pas quand tu dis « projet ».'],
     argument: '« Lis les statuts avant de signer. Emporte-les, même. »',
   },
 };
@@ -51,10 +51,10 @@ export const ADHESION = {
 export const CONVERSATION = {
   moralBas: ['« Je me demande si je ne vais pas arrêter. Je le dis comme ça. »', '« Hier, j’ai fait rire un répondeur. C’est mon meilleur public du mois. »', '« Tu crois que ça se voit, quand on n’y croit plus ? »', '« J’ai rangé mon carnet. Dans le tiroir du bas. »'],
   texteUse: ['« Je connais tellement mon texte qu’il commence à me couper la parole. »', '« Le public finit mes phrases. Il faut que j’écrive. »', '« Ma vanne d’ouverture a deux ans. Elle marche, elle parle, elle s’ennuie. »'],
-  sansScene: ['« Ça fait longtemps que je n’ai pas joué. J’ai fait dix minutes à ma plante. »', '« On joue quand ? Je pose la question à tout le monde, même au facteur. »', '« J’oublie le goût du micro. Façon de parler. »'],
+  sansScene: ['« Ça fait longtemps que je n’ai pas joué. J’ai fait dix minutes à ma plante. »', '« On joue quand ? Je pose la question à tout le monde, même au facteur. »', '« Hier, j’ai parlé dans la louche. Il faut qu’on me trouve une scène. »'],
   complice: ['« Toi, tu as une idée. Tu fais ta tête d’idée. »', '« Tu te souviens de notre première ? Il pleuvait dans la salle. »', '« Je dis du bien de toi partout. Fais attention à toi. »', '« Je t’ai gardé la moitié d’un kougelhopf. Bon, un tiers. »'],
   connu: ['« À la boulangerie, on m’a demandé si j’étais moi. J’ai dit oui. J’ai eu un croissant. »', '« À Paris, ils disent “Mulhouse” comme on dit “tiens, un tiroir”. »', '« Mon agent m’appelle tous les jours. Je crois qu’il s’ennuie. »'],
-  ordinaire: ['« Alors, on joue quand ? »', '« J’ai réécrit la fin. Trois fois. »', '« J’ai une nouvelle vanne. Elle est nulle. Je l’adore. »', '« Écoute celle-là. Non, attends. Non, elle n’est pas prête. »', '« J’ai testé un truc sur ma voisine. Elle a déménagé. »', '« Tout à l’heure, j’ai ri sans personne dans le tram. Je note le sujet. »', '« Je cherche un mot plus drôle que “courgette”. Il n’y en a pas. »', '« J’ai noté une idée géniale cette nuit. C’est écrit : “beurre”. »', '« Mon texte fait sept minutes. Avec les silences, onze. Sans les rires, quatre. »', '« Un enfant m’a dit que je n’étais pas drôle. J’ai pris des notes. »'],
+  ordinaire: ['« Alors, on joue quand ? »', '« J’ai réécrit la fin. Trois fois. »', '« J’ai une nouvelle vanne. Elle est nulle. Je l’adore. »', '« Écoute celle-là. Non, attends. Non, elle n’est pas prête. »', '« J’ai testé un truc sur ma voisine. Elle a déménagé. »', '« J’ai éclaté de rire dans le tram, sans raison. Je note le sujet. »', '« Je cherche un mot plus drôle que “courgette”. Il n’y en a pas. »', '« J’ai noté une idée géniale cette nuit. C’est écrit : “beurre”. »', '« Mon texte fait sept minutes. Avec les silences, onze. Sans les rires, quatre. »', '« Un enfant m’a dit que je n’étais pas drôle. J’ai pris des notes. »'],
 };
 
 export const REPETITION = ['« On garde la fin. On jette tout le reste. »', '« Le silence avant la chute. C’était ça qui manquait. »', '« Moins de mots. Encore moins. Voilà. »', '« Je croyais que c’était une histoire de chien. C’est une histoire de père. »', '« On a coupé ma phrase préférée. Tu avais raison, je t’en veux. »', '« Une heure pour trouver un verbe. Mais quel verbe. »', '« Tu as ri au mauvais endroit. C’est là qu’était la vanne. »'];
@@ -66,9 +66,9 @@ export const DEMANDES = {
   trac: {
     texte: '« Et si personne ne rit ? Je dis quoi, moi, si personne ne rit ? »',
     bon: ['« Tu passeras entre deux valeurs sûres. Le silence n’aura pas le temps de s’installer. »', '« Cinq minutes, pas une de plus. Après, je te tends un verre. »'],
-    faux: ['« Tout le monde rit, d’habitude. Enfin, en général. »', '« C’est un risque. Mais bon, c’est toi qui le prends. »', '« Tu verras bien sur place ! »', '« Il y aura un journaliste, alors sois en forme. »'],
+    faux: ['« Mais si, ils vont rire. Je te le garantis. »', '« Le public t’attend. J’ai dit à tout le monde que tu étais la meilleure surprise. »', '« Ne pense surtout pas au silence. »', '« Il y aura un journaliste, alors sois en forme. »'],
   },
-  travail: { texte: '« Mon texte n’est pas prêt. Donne-moi une heure avec toi, et je viens. »', oui: 'Travailler maintenant', non: '« Viens comme ça, ce sera très bien. »' },
+  travail: { texte: '« Mon texte n’est pas prêt. Passe une heure dessus avec moi, et je viens. »', oui: 'Travailler maintenant', non: '« Viens comme ça, ce sera très bien. »' },
   bande: { texte: '« Il y aura du monde avec moi ? Je n’aime pas les affiches où l’on s’ennuie en coulisses. »', oui: 'Promettre au moins trois artistes', non: '« Je ne peux rien promettre. »' },
   mefiance: { texte: '« On m’a déjà promis des cachets. J’attends toujours celui de 2012. Tu paies quand ? »', oui: 'Verser une avance tout de suite', non: '« Après la soirée, comme tout le monde. »' },
   moral: { texte: '« Je pensais arrêter, en fait. Je ne sais pas si c’est une bonne idée que je vienne. »', oui: 'En parler en marchant', non: '« Allez, une dernière ! »' },
@@ -91,7 +91,7 @@ export const FONDATION = {
   oui: ['« Une association ? Je suis déjà dans quatre. Va pour cinq. »', '« Je peux apporter des chaises. J’ai beaucoup de chaises. »', '« Mettez mon nom. Je lirai après. »', '« Ça me changera du club de scrabble. L’ambiance y est devenue lourde. »', '« D’accord, mais je veux un titre. Secrétaire adjoint, c’est pris ? »'],
   non: ['« Ah non, moi, je ris, mais je ne signe pas. »', '« Les réunions, c’est comme les cousins : j’en ai déjà trop. »', '« Demandez-moi autre chose. Un rein, peut-être. »'],
 };
-export const INDIC = ['« Moi, je ne monterais jamais sur une scène. Mais je connais quelqu’un qui parle tout seul, et c’est drôle. »', '« Vous cherchez des comiques ? J’en ai un vrai dans mes connaissances. Il ne le sait pas encore. »', '« Il y a quelqu’un, dans le quartier, qui a fait pleurer de rire toute la file de la poste. »'];
+export const INDIC = ['« Moi, je ne monterais jamais sur une scène. Mais je connais quelqu’un qui parle tout seul, et c’est drôle. »', '« Vous cherchez des comiques ? J’en connais un, un vrai. Il ne le sait pas encore. »', '« Il y a quelqu’un, dans le quartier, qui a fait pleurer de rire toute la file de la poste. »'];
 export const COMMERCANT = ['« J’ai une vitrine et rien à mettre dedans depuis Pâques. Vous n’auriez pas une affiche ? »', '« Mon commerce est calme. Si vous faites venir du monde dans la rue, je vous aide. »', '« Donnez-moi une affiche, je la mets à côté de la caisse. Les gens lisent tout, quand ils attendent. »'];
 export const DEFI = ['« Moi, rien ne me fait rire. J’ai vu trois clowns démissionner. Deux essais, pas un de plus. »', '« On me dit public difficile. C’est faux : je suis public impossible. Vous avez deux chances. »', '« J’ai gardé mon sérieux au mariage de mon ex. Allez-y. Deux vannes, je compte. »'];
 export const DEFI_GAGNE = ['« … Pfff. Ha ! Non. Si. Bon. Vous avez gagné. »', 'Un coin de lèvre bouge. Puis l’autre. Puis toute la rue se retourne.', '« J’ai mal quelque part. C’est ça, rire ? »'];

@@ -153,7 +153,7 @@ function serrer(m, org) {
 // Débauchage : un club ambitieux regarde qui fait rire chez les autres.
 function debaucher(m, org) {
   const ch = org.caractere, px = m.national.prix; if (org.serre || org.tresorerie < 7000 * px || !chance(m, C.debauchage * (0.2 + ch.agressivite * 1.2)) || m.artistes.some((a) => a.contrat?.org === org.id)) return;
-  const l = m.artistes.filter((a) => a.ville === 'Mulhouse' && a.statut !== 'retraite' && !a.contrat && a.notoLocale > 12 && niveau(a) > 46).sort((a, b) => niveau(b) - niveau(a)).slice(0, 4), a = l.length ? choix(m, l) : null; if (!a) return;
+  const l = m.artistes.filter((a) => a.ville === 'Mulhouse' && a.statut !== 'retraite' && !a.contrat && !(a.spectacle && m.spectacles.some((s) => s.id === a.spectacle && s.org !== org.id)) && a.notoLocale > 12 && niveau(a) > 46).sort((a, b) => niveau(b) - niveau(a)).slice(0, 4), a = l.length ? choix(m, l) : null; if (!a) return;
   const trahi = seSouvient(a, 'promesse-trahie'), mensualite = Math.round(cachet(m, a) * 2.5 + 120 * px);
   if (mensualite > org.tresorerie * 0.06 || tire(m) < a.lienJoueur * 0.8 + a.perso.loyaute * 0.25 - (trahi ? 0.5 : 0)) return;
   a.contrat = { org: org.id, mensualite, part: 0.1, fin: m.t + 18 }; a.promesse = null; carriere(m, a, `Signe en exclusivité avec ${org.nom}.`, 3);

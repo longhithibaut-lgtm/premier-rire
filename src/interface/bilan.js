@@ -3,8 +3,10 @@ import * as S from '../sim/moteur.js';
 import { bilanAnnuel, dateTexte, MOIS, moisCivil } from '../sim/chronique.js';
 import { $, annoncer, esc, euros, panneau, signe } from './ui.js';
 import { basculerSuivi } from './memoire.js';
-import { boutonSuivre } from './carnet.js';
+import { boutonSuivre } from './suivre.js';
+import { bilanFestivals } from './festival.js';
 import { nomLieu } from './acces.js';
+import { bilanSpectacles } from './spectacles.js';
 import { au, contracter, de, le, libellePoste, liste, majuscule, nombre, ordinal, pluriel, s } from './francais.js';
 const { art } = S;
 
@@ -21,7 +23,8 @@ const aDesCauses = (l) => l?.some((c) => Math.round(c.effet) !== 0);
 function soiree(m, x, b) {
   const gain = arrondi(b.apres.culture - b.avant.culture), complet = x.parDate >= x.places;
   const suite = x.solde < 0 && gain > 0 ? ' Tu as perdu de l’argent, mais la ville y a gagné.' : '';
-  return `<h2>${esc(majuscule(nomLieu(m, x.lieu)))}</h2>
+  const solo = x.spectacle && S.spectacles.spectacle(m, x.spectacle);
+  return `<h2>${esc(majuscule(nomLieu(m, x.lieu)))}${solo ? `, « ${esc(solo.titre)} »` : ''}</h2>
     <div class="bilan-tete"><span class="note-geante">${x.satisfaction}</span><p><strong>Satisfaction sur 100.</strong><br>${complet ? 'Complet : ' : ''}${pluriel(x.parDate, 'personne')} par soir pour ${nombre(x.places)} places${x.dates > 1 ? `, ${x.dates} dates` : ''}.${x.refuses ? ` ${pluriel(x.refuses, 'personne')} n’${x.refuses > 1 ? 'ont' : 'a'} pas pu entrer.` : ''}${suite}</p></div>
     ${aDesCauses(x.causes?.venue) ? `<h3>Ce qui a fait venir <span class="doux">(personnes par soir)</span></h3>${listeCauses(x.causes.venue)}` : ''}
     ${aDesCauses(x.causes?.rire) ? `<h3 style="margin-top:12px">Ce qui a fait rire <span class="doux">(points)</span></h3>${listeCauses(x.causes.rire)}` : ''}`;
@@ -69,7 +72,9 @@ export function afficherBilan(J, clotures) {
     ${b.faillite ? '<p>Les comptes sont vides et les créanciers sont passés. Tu perds tes locaux, pas ton carnet d’adresses. Beaucoup d’histoires commencent ici.</p>' : ''}
     <div class="deux"><div>
       ${plusieurs ? resumePeriode(clotures) : ''}
-      ${b.soirees.length ? b.soirees.map((x) => soiree(m, x, b)).join('') : plusieurs ? '' : '<h2>Pas de soirée ce mois-ci</h2><p>Le micro est resté dans son étui.</p>'}
+      ${b.soirees.length ? b.soirees.map((x) => soiree(m, x, b)).join('') : plusieurs || b.spectacles?.some((x) => x.dates) || b.festivals?.length ? '' : '<h2>Pas de soirée ce mois-ci</h2><p>Le micro est resté dans son étui.</p>'}
+      ${bilanFestivals(J, clotures.flatMap((c) => c.b.festivals ?? []), listeCauses)}
+      ${bilanSpectacles(m, b.spectacles ?? [], listeCauses)}
       ${artistes(m, b)}
     </div><div>${suivis(clotures.flatMap((c) => c.suivis))}${promesses(clotures.flatMap((c) => c.promesses))}${moisProchain(m, clotures)}${comptes(b, clotures)}${mouvements(avant, b.apres)}</div></div>
     ${nouvelles.length ? `<h2>On en parle en ville</h2><ul class="recit">${nouvelles.map((n) => { const a = n.ref && art.trouver(m, n.ref); return `<li style="grid-template-columns:1fr auto"><span class="${n.poids > 2 ? 'fort' : ''}">${esc(contracter(n.texte))}</span>${a && a.statut !== 'retraite' ? boutonSuivre(J.memo, a) : ''}</li>`; }).join('')}</ul>` : ''}

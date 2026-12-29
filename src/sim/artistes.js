@@ -48,7 +48,7 @@ export function creerArtiste(m, { jeune = null, potentielMin = 0, niveauMin = 0,
     perso: { ambition: tire(m), loyaute: tire(m), travail: tire(m), sociabilite: tire(m), audace: tire(m) },
     image: borne(normale(m, 0.5, 0.2)), moral: 0.65, fraicheur: 80,
     statut: 'amateur', notoLocale: 0, notoNat: 0, revenus: 0, revenusExt: 0, lisse: 0, epargne: entre(m, 0, 2500),
-    contrat: null, liens: {}, lienJoueur: 0, rencontre: false, vu: 0, passages: 0, moisScene: 0, tournees: 0, sansScene: 0, meilleure: 0, dernieres: [],
+    contrat: null, spectacle: null, liens: {}, lienJoueur: 0, rencontre: false, vu: 0, passages: 0, moisScene: 0, tournees: 0, sansScene: 0, meilleure: 0, dernieres: [],
     debut: null, premiere: null, datesPrises: 0, occupe: 0, carriere: [], decouvreur: null,
     look: { peau: choix(m, PEAUX), haut: choix(m, HAUTS), cheveux: ans > 58 ? '#d9d9e0' : choix(m, ['#2a1a14', '#4a2f1f', '#8a5a2f', '#c9a25a', '#111111', '#a4502a']), coupe: femme ? choix(m, ['long', 'chignon', 'long', 'court']) : choix(m, ['court', 'court', 'chauve']) },
   };
@@ -92,6 +92,9 @@ export const amateursDisponibles = (m) => m.artistes.filter((a) => enVille(a) &&
 // ---------- L’affiche ----------
 // Une affiche vaut par sa tête, sa moyenne, et la part des dates que les artistes peuvent réellement assurer.
 export function attraitPlateau(m, prog) {
+  if (prog.solo) { // une heure d’un seul artiste : on vient pour lui, ou pour ce qu’on en dit
+    const a = trouver(m, prog.plateau[0]); return { styles: Object.fromEntries(STYLES.map((s) => [s, s === a.style ? 0.7 : 0.1])), niveau: prog.solo.niveau, vedette: vedette(a), fraicheur: prog.solo.fraicheur, couverture: couverture(m, prog) };
+  }
   if (prog.format === 'ouverte') return { styles: Object.fromEntries(STYLES.map((s) => [s, 0.25])), niveau: 31, vedette: 0, fraicheur: 60, couverture: 0 };
   const l = [...prog.plateau.map((id) => trouver(m, id)).filter(Boolean).map((a) => ({ niveau: niveau(a), vedette: vedette(a), style: a.style, fraicheur: a.fraicheur })), ...(prog.invites ?? [])];
   const styles = Object.fromEntries(STYLES.map((s) => [s, l.length ? 0 : 0.25])); for (const x of l) styles[x.style] += 1 / l.length;
@@ -107,13 +110,14 @@ export function couverture(m, prog) {
 }
 
 // Qualité d’un passage : le talent, le texte, le moral, la salle, les nerfs, et un peu de chance.
-export function passage(m, a, { remplissage, dernier, gout, complicite = 0 }) {
+// solo : un spectacle d’une heure, qui a son propre niveau et sa propre usure.
+export function passage(m, a, { remplissage, dernier, gout, complicite = 0, solo = null }) {
   const K = A.qualite, alea = normale(m, 0, 1) * (100 - a.attr.regularite) * K.alea, trac = prisDeTrac(m, a);
-  const q = K.base + niveau(a) * K.niveau + (a.fraicheur - 60) * K.fraicheur + (a.moral - 0.6) * K.moral + (remplissage - 0.5) * K.salle + (gout - 0.25) * K.gout + (dernier ? (a.attr.presence - 50) * K.final : 0) + effetSignature(a) + complicite - trac + alea;
+  const q = K.base + (solo?.niveau ?? niveau(a)) * K.niveau + ((solo?.fraicheur ?? a.fraicheur) - 60) * K.fraicheur + (a.moral - 0.6) * K.moral + (remplissage - 0.5) * K.salle + (gout - 0.25) * K.gout + (dernier ? (a.attr.presence - 50) * K.final : 0) + (solo ? 0 : effetSignature(a)) + complicite - trac + alea;
   return { qualite: Math.round(borne(q, 4, 99)), trac: trac > 0 };
 }
 
-const progresser = (m, a, dates, qualite) => {
+export const progresser = (m, a, dates, qualite) => {
   const ans = age(m, a), jeunesse = ans < A.ageOr[0] ? 1.35 : ans < 35 ? 1.1 : ans < A.ageOr[1] ? 0.85 : 0.5, scene = Math.min(dates, 8) * A.progression * (0.5 + qualite / 110), seul = a.perso.travail * A.chezSoi;
   const elan = elanActuel(m, a) * (a.mentor ? 1.25 : 1);
   for (const k of TECH) { const reste = plafondActuel(a, k) - a.attr[k]; a.attr[k] = borne(a.attr[k] + (reste > 0 ? reste * Math.min(0.5, (scene + seul) * jeunesse * (0.5 + a.perso.travail * 0.8) * elan) : reste * 0.05) * entre(m, 0.5, 1.5), 5, 99); }
@@ -195,7 +199,7 @@ function changerDeStatut(m, a, n) {
 function chercherSaVoie(m, a, n, ici, culture) {
   const suivi = a.rencontre || a.notoNat > 30, ans = age(m, a), souvenirs = attachement(m, a), Il = ac(a, 'Il', 'Elle');
   const attache = (a.contrat ? 0.7 : 0) + a.perso.loyaute * 0.3 + a.lienJoueur * 0.3 + culture * 0.5 + souvenirs * 0.4;
-  if (ici && n > 50 && !(a.reste > m.t) && !(a.contrat && a.contrat.fin - m.t > 6) && chance(m, A.departParis * a.perso.ambition * borne((n - 45) / 25) * Math.max(0.05, 1.1 - attache))) {
+  if (ici && n > 50 && !a.spectacle && !(a.reste > m.t) && !(a.contrat && a.contrat.fin - m.t > 6) && chance(m, A.departParis * a.perso.ambition * borne((n - 45) / 25) * Math.max(0.05, 1.1 - attache))) {
     a.ville = chance(m, 0.75) ? 'Paris' : choix(m, ['Lyon', 'Lille', 'Bruxelles', 'Montréal']); a.contrat = null; a.promesse = null; a.depart = m.t;
     carriere(m, a, `Part tenter sa chance à ${a.ville}.`, 3); noter(m, 'artiste', seSouvient(a, 'promesse-trahie') ? `${a.nom} part à ${a.ville} sans te dire au revoir. On t’a répété le mot « promesse ».` : `${a.nom} part tenter sa chance à ${a.ville}.`, suivi ? 2 : 1, a.id);
   } else if (!ici && a.statut !== 'star' && m.t - (a.depart ?? -99) >= A.exil && chance(m, A.retour * Math.max(0.1, 0.3 + culture * 2 + a.perso.loyaute * 0.6 + a.lienJoueur + souvenirs) * (a.moral < 0.5 ? 1.6 : 1))) {
@@ -226,7 +230,7 @@ export function vieDesArtistes(m) {
     const ici = a.ville === 'Mulhouse', n = niveau(a);
     if (age(m, a) > A.ageOr[1]) for (const k of ['rythme', 'presence']) a.attr[k] = borne(a.attr[k] - 0.05, 5, 99);
     argentEtGloire(m, a, n, ici);
-    vivreDestin(m, a, { niveau, joue: a.moisScene > 0 || !ici, repete: repetes.includes(a.id) });
+    vivreDestin(m, a, { niveau, joue: a.moisScene > 0 || !ici, repete: repetes.includes(a.id) || (!!a.spectacle && a.moisScene > 1) }); // roder une heure fait avancer comme un mois de travail
     if (!ici) { progresser(m, a, 6, 55); a.tournees += 6; }
     if (!a.moisScene && ici) { a.sansScene++; a.moral = borne(a.moral - 0.012 * (0.5 + a.perso.ambition)); for (const k of TECH) a.attr[k] = Math.max(8, a.attr[k] - 0.12); }
     else a.moral = borne(a.moral + (0.62 - a.moral) * 0.05);

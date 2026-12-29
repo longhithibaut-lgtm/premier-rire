@@ -9,7 +9,7 @@ const minuscule = (t) => t.charAt(0).toLowerCase() + t.slice(1);
 const pluriel = (n, mot) => `${n} ${mot}${n > 1 ? 's' : ''}`;
 const enMois = (t) => `en ${dateTexte(t)}`;
 // Les entrées du journal commencent souvent par un verbe : « Remplit les Zénith. » devient « En mai 2024, elle remplit les Zénith. »
-const VERBES = /^(Part|Rentre|Remplit|Quitte|Signe|Range|Arrête|Assure|Joue|Passe|Lâche|Reprend|Refuse|Revient|Démissionne|Dépasse|Forme|Impose|Remonte|Jette|Découvre|Attend|Choisit|Entre|Prend|Commence) /;
+const VERBES = /^(Part|Rentre|Remplit|Quitte|Signe|Range|Arrête|Assure|Joue|Passe|Lâche|Reprend|Refuse|Revient|Démissionne|Dépasse|Forme|Impose|Remonte|Jette|Découvre|Attend|Choisit|Entre|Prend|Commence|Écrit|S’arrête|Ouvre|Dirige|Remplace|Vient) /;
 const phrase = (a, e) => (VERBES.test(e.texte) ? `${majuscule(enMois(e.t))}, ${ac(a, 'il', 'elle')} ${minuscule(e.texte)}` : `${majuscule(enMois(e.t))} : ${minuscule(e.texte)}`);
 
 // ---------- Une vie ----------
@@ -24,7 +24,7 @@ export function biographie(m, a) {
   else l.push(a.passages ? `${Il} a joué ${pluriel(a.passages, 'date')} avant que quelqu’un pense à noter lesquelles.` : `Personne n’a encore vu ${ac(a, 'cet homme', 'cette femme')} sur scène.`);
 
   const d = a.destin;
-  if (d.declic) { cite(/^Le déclic/); const mois = Math.max(1, d.declic - (a.debut ?? a.arrivee)); l.push(`${mois} mois de scènes tièdes, puis, ${enMois(d.declic)}, une salle entière se lève.${(a.croyance ?? 0) >= 8 && seSouvient(a, 'cru') ? ' Tu étais à peu près seul à y croire.' : ''}`); }
+  if (d.declic) { cite(/^Le déclic/); const mois = Math.max(1, d.declic - (a.debut ?? a.arrivee)); l.push(`${mois} mois de scènes tièdes, puis, ${enMois(d.declic)}, une salle entière se lève.${(a.croyance ?? 0) >= 8 && seSouvient(a, 'cru') ? ' À peu près personne d’autre que toi n’y croyait.' : ''}`); }
   else if (d.genre === 'feu' && d.fini) { const e = cite(/^(La mode passe|Jette tout)/); if (e) l.push(/^La mode/.test(e.texte) ? `On se l’arrache la première année. ${majuscule(enMois(e.t))}, la mode passe.` : `On se l’arrache la première année. ${majuscule(enMois(e.t))}, ${il} jette tout son texte et repart de zéro.`); }
   else if (d.gueri) { cite(/^Ne vomit plus/); l.push(`Longtemps, ${il} a vomi avant d’entrer en scène. Cela s’arrête ${enMois(d.gueri)}.`); }
 
@@ -32,8 +32,12 @@ export function biographie(m, a) {
   if (a.eleves.length) l.push(`${Il} a formé ${a.eleves.map((x) => x.nom).slice(0, 3).join(', ').replace(/, ([^,]*)$/, ' et $1')}.`);
   if (a.signatures?.length) { const e = cite(/texte signature/); l.push(`Son texte signature : « ${a.signatures[0]} »${e ? `, joué pour la première fois ${enMois(e.t)}` : ''}.`); }
 
+  // Une heure à soi : le spectacle que l’on retient, avec ses vrais chiffres.
+  const heures = m.spectacles.filter((s) => s.artiste === a.id && s.dates >= 8).sort((x, y) => y.public - x.public), h = heures[0];
+  if (h) { for (const s of heures) { const t = `« ${s.titre} »`; for (const e of a.carriere) if (e.texte.includes(t) && /^(Première|Dernière|Part en tournée|Commence)/.test(e.texte)) dites.add(e); } l.push(`${heures.length > 1 ? `${Il} écrit ${heures.length} spectacles. Le plus vu` : 'Son spectacle'}, « ${h.titre} »${h.org === 'joueur' ? ', produit par toi' : ''}, ${h.phase === 'fini' ? 'a tenu' : 'en est à'} ${pluriel(h.dates, 'date')} et ${h.public.toLocaleString('fr-FR')} spectateurs.`); }
+
   // Les tournants qui restent : d’abord les plus récents sommets, puis on les remet dans l’ordre.
-  const force = (e) => (/Zénith|Prix d’humour|Grand Théâtre|million|tour du pays|adieu/.test(e.texte) ? 3 : /^(Part|Rentre|Revient|Un an|Pouvait|Refuse)/.test(e.texte) ? 2 : 1), place = Math.max(1, 7 - l.length);
+  const force = (e) => (/Zénith|Prix d’humour|Grand Théâtre|million|tour du pays|adieu|Révélation pour|la bonne personne|Prix du jury|au pied levé/.test(e.texte) ? 3 : /^(Part|Rentre|Revient|Un an|Pouvait|Refuse)/.test(e.texte) ? 2 : 1), place = Math.max(1, 7 - l.length);
   const vues = new Set(), neuf = (e) => { const cle = e.texte.split(' ').slice(0, 3).join(' '); if (vues.has(cle)) return false; vues.add(cle); return true; }; // le Grand Théâtre une fois, pas cinq
   const tournants = a.carriere.filter((e) => e.poids >= 3 && !dites.has(e) && !/^(Range|Arrête la scène|Dernière scène|Tournée d’adieu)/.test(e.texte)).filter(neuf), choisis = tournants.map((e, i) => [e, force(e) * 100 + i]).sort((x, y) => y[1] - x[1]).slice(0, place).map(([e]) => e);
   // Pas de retour sans départ : on remonte chercher le train aller.

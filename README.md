@@ -12,6 +12,7 @@ Un passionné d'humour veut faire de Mulhouse la capitale française du stand-up
 npm install
 npm run build        # assemble « Premier Rire.html »
 npm test             # 32 règles du moteur, puis l'équilibre sur 24 graines et 20 ans (environ 2 minutes)
+npm run ecoute       # assemble « ecoute.html », la page où l'on écoute chaque son
 node test/decennies.mjs batisseur 42 20   # raconte une partie : profil, graine, années
 ```
 

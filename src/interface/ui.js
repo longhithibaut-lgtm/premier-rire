@@ -89,19 +89,22 @@ export function panneau(html, { etroit = false, classe = '', surClic = null, sur
 /** Ferme le panneau ouvert en renvoyant v : utile quand une action du carnet ouvre une conversation. */
 export const quitterPanneau = (v) => fermerPanneau?.(v);
 export const puces = (nom, options, val) => `<div class="puces" role="radiogroup">${options.map(([v, t, off]) => `<label><input type="radio" name="${nom}" value="${esc(v)}" ${String(v) === String(val) ? 'checked' : ''} ${off ? 'disabled' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
+/** Plusieurs réponses à la fois : v est la liste cochée, max le nombre de choix permis. */
+const cases = (nom, options, v, max) => `<div class="puces" data-max="${max}">${options.map(([x, t, off]) => `<label><input type="checkbox" name="${nom}" value="${esc(x)}" ${v.includes(x) ? 'checked' : ''} ${off ? 'disabled' : ''}><span>${esc(t)}</span></label>`).join('')}</div>`;
+const cochees = (p, nom) => { const l = [...p.querySelectorAll(`[type=checkbox][name=${nom}]`)], max = +l[0]?.closest('[data-max]').dataset.max, oui = l.filter((x) => x.checked); for (const x of l) x.disabled = !x.checked && oui.length >= max; return oui.map((x) => x.value); };
 export const valeur = (p, nom) => $(`[name=${nom}]:checked`, p)?.value ?? $(`[name=${nom}]`, p)?.value;
 
-// Formulaire à puces avec aperçu en direct.
+// Formulaire à puces avec aperçu en direct. Un champ : [clé, nom, options, valeur], ou [clé, nom, options, liste cochée, maximum].
 export async function formulaire(entete, champs, apercu, valider, { texte = null, bloque = null } = {}) {
   const noms = [...champs.map((c) => c[0]), ...(texte ? [texte[0]] : [])];
-  let reponses = null;
+  let reponses = null; const listes = new Set(champs.filter((c) => Array.isArray(c[3])).map((c) => c[0]));
   const r = await panneau(`${entete}
     <div class="formulaire"><div>${texte ? `<div class="champ"><label for="f-${texte[0]}">${texte[1]}</label><input type="text" id="f-${texte[0]}" name="${texte[0]}" maxlength="26" value="${esc(texte[2])}"></div>` : ''}
-    ${champs.map(([cle, nom, options, v]) => `<div class="champ"><span>${nom}</span>${puces(cle, options, v)}</div>`).join('')}
+    ${champs.map(([cle, nom, options, v, max]) => `<div class="champ"><span>${nom}</span>${Array.isArray(v) ? cases(cle, options, v, max) : puces(cle, options, v)}</div>`).join('')}
     </div><div class="apercu" aria-live="polite"></div></div>
     <div class="actions"><button class="bouton" data-v="oui">${valider}</button><button class="bouton second" data-v="non">Plus tard</button></div>`, {
     classe: 'reglages', echap: 'non',
-    surChange: (p) => { reponses = Object.fromEntries(noms.map((k) => [k, valeur(p, k)])); $('.apercu', p).innerHTML = typographier(apercu(reponses)); $('[data-v=oui]', p).disabled = !!bloque?.(reponses); },
+    surChange: (p) => { reponses = Object.fromEntries(noms.map((k) => [k, listes.has(k) ? cochees(p, k) : valeur(p, k)])); $('.apercu', p).innerHTML = typographier(apercu(reponses)); $('[data-v=oui]', p).disabled = !!bloque?.(reponses); },
   });
   return r === 'oui' ? reponses : null;
 }

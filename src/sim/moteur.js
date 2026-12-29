@@ -13,13 +13,19 @@ import { tirerEvenement, evenementCourant, trancher, choixPrudent } from './even
 import { suivrePromesses, suivreLiens, complicite, promesses } from './dilemmes.js';
 import { rancune } from './memoire.js';
 import { satisfaction, expliquer, tousPassages } from './explications.js';
+import { commandesSpectacle, enProduction, reserverTournees, representationLocale, vivreSpectacles, produireRivaux, terminer } from './spectacles.js';
+import * as spectacles from './spectacles.js';
+import { commandesFestival, offresFestivals, jouerFestival, vivreFestivals } from './festivals.js';
+import * as festivals from './festivals.js';
 import { biographie, recitAnnuel, choisirFaits, revelation } from './recits.js';
 import { noter, carriere, archiver, dateTexte, moisCivil, annee } from './chronique.js';
 import { serialiser, restaurer } from './sauvegarde.js';
 
 export function nouveauMonde({ graine = Date.now() >>> 0, nom = 'Sam', asso = 'Les Rires de Mulhouse', couleur = '#c4264b', tresorerie = 800 } = {}) {
   const m = {
-    version: VERSION, graine, rng: graine >>> 0, t: 0, prochainId: 1, joueur: { nom, asso, couleur, membres: 0 }, artistes: [], orgs: {}, duos: [], suites: [], chronique: [], annales: {}, series: {}, evenementsVus: {}, dernierBide: null,
+    version: VERSION, graine, rng: graine >>> 0, t: 0, prochainId: 1, joueur: { nom, asso, couleur, membres: 0 }, artistes: [], orgs: {}, duos: [], suites: [], spectacles: [], festivals: [], deplaces: {},
+    des: { rng: (graine ^ 0x5bd1e995) >>> 0 }, // le hasard des métiers, à part : il ne dérange pas celui de la ville
+    chronique: [], annales: {}, series: {}, evenementsVus: {}, dernierBide: null,
     ecole: 0, demographie: 0, scene: 0, habitudePrix: 1, usureOuverte: 0, rayonnement: 0, indiceVille: 4, rang: 16, meilleurRang: 16,
     marche: { spectateurs: 0, refuses: 0, remplissage: 0.5, datesOuvertes: 0, offres: [] }, tour: { extras: [], resultats: null, repetitions: [] },
   };
@@ -38,9 +44,11 @@ const moi = (m) => m.orgs.joueur;
 const lance = (m) => (m.tour.resultats ? non('La soirée a déjà commencé.') : null); // une fois le public entré, on ne change plus rien
 const entierEntre = (v, a, b) => Number.isInteger(v) && v >= a && v <= b;
 export const datesMax = (m, lieu) => (eco.estBail(moi(m), lieu) ? DATES_CLUB : LIEUX[lieu].datesMax ?? 4);
-export const programme = (m, lieu) => moi(m).programmes.find((p) => p.lieu === lieu);
+export const programme = (m, lieu) => moi(m).programmes.find((p) => p.lieu === lieu && !p.spectacle);
+const duSpectacle = (m, lieu, jour = null) => moi(m).programmes.reduce((s, p) => s + (p.spectacle && p.lieu === lieu && (!jour || p.jour === jour) ? p.dates : 0), 0);
 
 export const commandes = {
+  ...commandesSpectacle, ...commandesFestival,
   trancher,
   rallier(m) { m.joueur.membres++; return { ok: true }; },
   fonderAssociation(m) {
@@ -50,11 +58,11 @@ export const commandes = {
 
   // ---------- Programmer ----------
   programmer(m, { lieu, dates = 1, prix = 0, jour = 'vendredi', format = 'plateau' }) {
-    const L = LIEUX[lieu], o = moi(m); if (lance(m)) return lance(m); if (!L) return non('Cette salle n’existe pas.');
+    const L = LIEUX[lieu], o = moi(m); if (lance(m)) return lance(m); if (!L || L.type === 'festival') return non('Cette salle n’existe pas.');
     if (!JOURS.includes(jour) || !FORMATS.includes(format)) return non('Ce soir ou cette formule n’existe pas.');
     if (!entierEntre(dates, 1, 99)) return non('Il faut au moins une date, et un nombre entier de soirées.'); if (!(prix >= 0 && prix <= PRIX.max)) return non('Ce prix n’a pas de sens.');
-    if (L.type === 'local' && !eco.estBail(o, lieu)) return non('Ce local n’est pas à toi.'); if (dates > datesMax(m, lieu)) return non(`La salle n’est libre que ${datesMax(m, lieu)} soir${datesMax(m, lieu) > 1 ? 's' : ''} par mois.`);
-    const libres = soirsLibres(m, lieu, jour, 'joueur'); if (dates > libres) { const occupant = Object.values(m.orgs).find((x) => x.id !== 'joueur' && !x.ferme && x.programmes.some((p) => p.lieu === lieu && p.jour === jour)); return non(libres ? `${occupant.nom} joue déjà ici le ${jour} : il ne reste que ${libres} soir${libres > 1 ? 's' : ''}.` : `${occupant.nom} occupe déjà la salle le ${jour}.`); }
+    if (L.type === 'local' && !eco.estBail(o, lieu)) return non('Ce local n’est pas à toi.'); const max = datesMax(m, lieu) - duSpectacle(m, lieu); if (dates > max) return non(max < 1 ? 'Ton spectacle occupe déjà tous tes soirs ici.' : `La salle n’est libre que ${max} soir${max > 1 ? 's' : ''} par mois.`);
+    const libres = soirsLibres(m, lieu, jour, 'joueur') - (L.type === 'local' ? 0 : duSpectacle(m, lieu, jour)); if (dates > libres) { if (duSpectacle(m, lieu, jour)) return non('Ton spectacle joue déjà ce soir-là.'); const occupant = Object.values(m.orgs).find((x) => x.id !== 'joueur' && !x.ferme && x.programmes.some((p) => p.lieu === lieu && p.jour === jour)); return non(libres ? `${occupant.nom} joue déjà ici le ${jour} : il ne reste que ${libres} soir${libres > 1 ? 's' : ''}.` : `${occupant.nom} occupe déjà la salle le ${jour}.`); }
     const existant = programme(m, lieu), cout = eco.coutLocation(m, o, { lieu, jour }) * dates; if (cout > o.tresorerie + 200) return non('Tu n’as pas de quoi payer la location.');
     if (existant) { const ids = [...existant.plateau]; ids.forEach((id) => liberer(m, existant, id)); Object.assign(existant, { dates, prix, jour, format }); if (format !== 'ouverte') ids.forEach((id) => reserver(m, existant, id)); return { ok: true, prog: existant }; }
     const p = creerProgramme({ lieu, dates, prix, jour, format }); o.programmes.push(p); return { ok: true, prog: p };
@@ -130,8 +138,9 @@ export const commandes = {
 export function ouvrirMois(m) {
   const o = moi(m);
   m.tour = { extras: [], resultats: null, repetitions: [], atelier: false, com: { affiches: {}, nbAffiches: 0, tracts: {}, nbTracts: 0, radio: false, presse: o.presse && m.t - o.presse.t <= 1 ? o.presse.force : 0 } };
-  for (const p of o.programmes) { const ids = [...p.plateau]; p.plateau = []; p.reserve = {}; if (p.format !== 'ouverte') for (const id of ids) { const a = art.trouver(m, id); if (a && art.joignable(a, o) && !rancune(m, a)) reserver(m, p, id); } }
-  programmerRivaux(m); if (m.t) tirerEvenement(m);
+  reserverTournees(m);
+  for (const p of o.programmes) if (!p.spectacle) { const ids = [...p.plateau]; p.plateau = []; p.reserve = {}; if (p.format !== 'ouverte') for (const id of ids) { const a = art.trouver(m, id); if (a && art.joignable(a, o) && !rancune(m, a)) reserver(m, p, id); } }
+  const liberees = spectacles.garderDates(m); programmerRivaux(m); liberees(); if (m.t) tirerEvenement(m);
 }
 
 // Une scène ouverte fait monter les amateurs du coin : gratuit, inégal, et c’est là que tout commence. Il en faut assez.
@@ -150,11 +159,13 @@ export function jouerSoirees(m) {
   if (m.tour.evenement) trancher(m, choixPrudent(m)); // qui ne dit mot choisit la prudence
   const offres = Object.values(m.orgs).filter((o) => !o.ferme).flatMap((org) => org.programmes.map((prog) => ({ org, prog })));
   const ferme = m.national.fermeture > 0; // salles closes : personne ne joue, personne ne juge
-  m.tour.resultats = repartir(m, offres).map((r) => {
+  const fetes = offresFestivals(m), repartis = repartir(m, [...offres, ...fetes]); // un festival prend son public dans la même ville, le même mois
+  m.tour.festivals = repartis.slice(offres.length).map((r) => jouerFestival(m, r));
+  m.tour.resultats = repartis.slice(0, offres.length).map((r) => {
     if (ferme) return { ...r, prog: { ...r.prog, plateau: [...r.prog.plateau], reserve: {}, com: null }, passages: [], annule: true };
     const ouverte = r.prog.format === 'ouverte', inscrits = ouverte ? inscrireAmateurs(m, r.prog) : null, l = inscrits?.l ?? r.prog.plateau.map((id) => art.trouver(m, id)).filter(Boolean), poids = r.parSegment.reduce((a, b) => a + b, 0) || 1, duo = complicite(m, r.prog.plateau);
     const gout = (st) => m.population.reduce((s, x, i) => s + x.gouts[st] * r.parSegment[i], 0) / poids;
-    const joues = l.map((a, i) => { const { qualite, trac } = art.passage(m, a, { remplissage: r.remplissage, dernier: i === l.length - 1, gout: gout(a.style), complicite: duo[a.id] ?? 0 }); return trac ? { id: a.id, qualite, trac } : { id: a.id, qualite }; });
+    const joues = l.map((a, i) => { const { qualite, trac } = art.passage(m, a, { remplissage: r.remplissage, dernier: i === l.length - 1, gout: gout(a.style), complicite: duo[a.id] ?? 0, solo: r.prog.solo }); return trac ? { id: a.id, qualite, trac } : { id: a.id, qualite }; });
     for (const i of r.prog.invites ?? []) joues.push({ nom: i.nom, invite: true, id: i.id, qualite: Math.round(borne(i.niveau * 0.85 + 12 + tire(m) * 8, 0, 99)) });
     // passages : la soirée que l’on montre, cinq au plus, tête d’affiche en dernier. suite : ceux des autres soirs du mois.
     const res = { ...r, prog: { ...r.prog, plateau: [...r.prog.plateau], reserve: { ...r.prog.reserve }, com: null }, passages: joues.slice(-ARTISTES.affiche.base) }; if (inscrits) res.tenu = inscrits.tenu; if (joues.length > ARTISTES.affiche.base) res.suite = joues.slice(0, -ARTISTES.affiche.base);
@@ -167,6 +178,7 @@ export const mesResultats = (m) => (m.tour.resultats ?? []).filter((r) => r.org 
 // Une soirée jouée : l’argent, la réputation, le métier qui rentre, les liens qui se nouent.
 function compterSoiree(m, r, bilan) {
   const org = m.orgs[r.org], mien = org.id === 'joueur', dates = r.prog.dates, lignes = [...eco.recettesProgramme(m, org, r.prog, r, r.satisfaction), ...eco.chargesProgramme(m, org, r.prog)], solde = eco.somme(lignes);
+  const solo = r.prog.spectacle ? spectacles.spectacle(m, r.prog.spectacle) : null, titre = solo ? { spectacle: solo.id } : {};
   const populaire = r.parSegment.reduce((s, n, i) => s + (m.population[i].r === 0 || m.population[i].a === 0 ? n : 0), 0);
   if (r.annule) { org.tresorerie += solde; if (mien) { bilan.soirees.push({ lieu: r.prog.lieu, dates, parDate: 0, places: r.places, total: 0, refuses: 0, satisfaction: Math.round(org.reputation), solde, gratuit: r.prog.prix === 0, annule: true, causes: r.causes }); bilan.lignes.push(...lignes); delete r.causes; } return; }
   const bail = org.baux.find((b) => b.lieu === r.prog.lieu); if (bail) bail.recettes = (bail.recettes ?? 0) + lignes.filter(([n]) => n === 'Billetterie' || n === 'Bar').reduce((s, x) => s + x[1], 0);
@@ -176,14 +188,14 @@ function compterSoiree(m, r, bilan) {
   const l = [];
   for (const p of tousPassages(r)) if (!p.invite) {
     const a = art.trouver(m, p.id); if (!a) continue; l.push(a); const d = r.prog.reserve[a.id] ?? dates; if (mien) a.rencontre = true;
-    const gain = art.apresSoiree(m, a, { org, lieu: r.prog.lieu, dates: d, qualite: p.qualite, public: r.parDate, trac: p.trac, cachetTotal: r.prog.format === 'ouverte' ? 0 : art.cachet(m, a, org) * d });
+    const gain = art.apresSoiree(m, a, { org, lieu: r.prog.lieu, dates: d, qualite: p.qualite, public: r.parDate, trac: p.trac, cachetTotal: solo ? representationLocale(m, solo, r, lignes) : r.prog.format === 'ouverte' ? 0 : art.cachet(m, a, org) * d });
     if (mien) { bilan.progres.push({ id: a.id, qualite: p.qualite, gain }); if (p.qualite < 34 && !(m.dernierBide?.t === m.t && m.dernierBide.qualite <= p.qualite)) m.dernierBide = { t: m.t, id: a.id, lieu: r.prog.lieu, qualite: p.qualite }; }
   }
   art.tisserLiens(m, l);
-  org.historique.push({ t: m.t, lieu: r.prog.lieu, dates, public: r.total, remplissage: r.remplissage, satisfaction: r.satisfaction, solde, gratuit: r.prog.prix === 0, populaire: Math.round(populaire) });
+  org.historique.push({ t: m.t, lieu: r.prog.lieu, dates, public: r.total, remplissage: r.remplissage, satisfaction: r.satisfaction, solde, gratuit: r.prog.prix === 0, populaire: Math.round(populaire), ...titre });
   if (!mien) return;
-  org.memoire[r.prog.lieu] = { plateau: r.prog.format === 'ouverte' ? org.memoire[r.prog.lieu]?.plateau ?? [] : [...r.prog.plateau], dates, prix: r.prog.prix, jour: r.prog.jour, format: r.prog.format };
-  bilan.soirees.push({ lieu: r.prog.lieu, dates, parDate: r.parDate, places: r.places, total: r.total, refuses: r.refuses, satisfaction: r.satisfaction, solde, gratuit: r.prog.prix === 0, causes: r.causes }); bilan.lignes.push(...lignes); delete r.causes;
+  if (!solo) org.memoire[r.prog.lieu] = { plateau: r.prog.format === 'ouverte' ? org.memoire[r.prog.lieu]?.plateau ?? [] : [...r.prog.plateau], dates, prix: r.prog.prix, jour: r.prog.jour, format: r.prog.format };
+  bilan.soirees.push({ lieu: r.prog.lieu, dates, parDate: r.parDate, places: r.places, total: r.total, refuses: r.refuses, satisfaction: r.satisfaction, solde, gratuit: r.prog.prix === 0, causes: r.causes, ...titre }); bilan.lignes.push(...lignes); delete r.causes;
   m.mairie.relation = borne(m.mairie.relation + (0.006 + (r.prog.prix === 0 ? 0.01 : 0) + Math.min(0.012, populaire / 9000)) * (1 - m.mairie.relation));
   if (org.historique.length === 1 && !org.moisJoues) noter(m, 'jalon', `Première soirée : ${r.parDate} personne${r.parDate > 1 ? 's' : ''}, satisfaction ${r.satisfaction} sur 100.`, 3);
 }
@@ -208,8 +220,9 @@ const tenirComptes = (m, org, solde) => { org.comptes.push({ t: m.t, solde: Math
 function reconduire(m, o, bilan) {
   bilan.reconduits = []; bilan.nonReconduits = [];
   o.programmes = o.programmes.filter((p) => {
+    if (p.spectacle) return spectacles.spectacle(m, p.spectacle)?.phase === 'rodage' && LIEUX[p.lieu].type !== 'theatre' && eco.coutLocation(m, o, p) * p.dates <= o.tresorerie + 200; // le rodage continue jusqu’au départ en tournée
     const refuser = (motif) => { bilan.nonReconduits.push({ lieu: p.lieu, motif }); return false; }, L = LIEUX[p.lieu]; if (eco.estBail(o, p.lieu)) { bilan.reconduits.push(p.lieu); return true; }
-    const v = o.historique.filter((h) => h.lieu === p.lieu).slice(-RECONDUCTION.patience), faibles = v.filter((h) => h.remplissage < RECONDUCTION.remplissage).length;
+    const v = o.historique.filter((h) => h.lieu === p.lieu && !h.spectacle).slice(-RECONDUCTION.patience), faibles = v.filter((h) => h.remplissage < RECONDUCTION.remplissage).length;
     if (L.type === 'theatre') return refuser('Le Grand Théâtre se réserve à chaque fois : l’affiche suivante est déjà annoncée.');
     if (L.type === 'municipale' && (v.at(-1)?.remplissage ?? 0) < RECONDUCTION.municipale) return refuser('La salle municipale n’était pas assez remplie : la mairie prête la date au club de bridge.');
     if (v.length >= RECONDUCTION.patience && faibles >= RECONDUCTION.patience) return refuser(`Deux mois de suite avec presque personne : ${L.patron} reprend ses soirs.`);
@@ -220,6 +233,7 @@ function reconduire(m, o, bilan) {
 
 function faillite(m, o, bilan) {
   const F = ECONOMIE.faillite, club = o.baux.length, dette = o.prets.reduce((s, p) => s + p.mensualite * p.reste, 0) + Math.max(0, -o.tresorerie); bilan.faillite = true;
+  for (const S of enProduction(m, 'joueur')) terminer(m, S, 'faillite');
   for (const b of [...o.baux]) commandes.rendreBail(m, b.lieu); for (const a of m.artistes) if (a.contrat?.org === 'joueur') { a.contrat = null; carriere(m, a, `Se retrouve libre après la faillite de ${o.nom}.`, 2); }
   Object.assign(o, { programmes: [], prets: [], tresorerie: F.reste, reputation: o.reputation * F.reputation, notoriete: o.notoriete * F.notoriete, rouge: 0, salaires: 1, ardoise: Math.round((o.ardoise + dette) * F.dette / 100) * 100, interdit: m.t + F.interdit });
   noter(m, 'jalon', club ? 'Faillite. Le club ferme, les chaises partent aux enchères. Le micro, tu l’as gardé.' : 'Les caisses sont vides. Tu repars de zéro, avec le carnet d’adresses.', 3);
@@ -243,13 +257,15 @@ export function cloreMois(m, bonus = {}) {
   const o = moi(m), etat = () => ({ culture: pop.cultureLocale(m), reputation: o.reputation, notoriete: o.notoriete, rang: m.rang, relation: m.mairie.relation });
   const bilan = { t: m.t, date: dateTexte(m.t), soirees: [], lignes: [], progres: [], avant: etat() }, res = m.tour.resultats, soldes = {};
   // D’abord ce que le public en a pensé, tant que le monde est celui de la soirée ; ensuite les conséquences.
-  for (const r of res) { const mien = r.org === 'joueur', b = mien && Number.isFinite(bonus[r.prog.lieu]) ? borne(bonus[r.prog.lieu], -30, 30) : 0, org = m.orgs[r.org]; r.prix = r.prog.prix; r.satisfaction = satisfaction(m, org, r, b); if (mien) r.causes = expliquer(m, org, r, b); }
+  const vus = new Set(); // ce qui s’est passé en direct ne vaut que pour la soirée que l’on a vue
+  for (const r of res) { const mien = r.org === 'joueur' && !vus.has(r.prog.lieu), b = mien && Number.isFinite(bonus[r.prog.lieu]) ? borne(bonus[r.prog.lieu], -30, 30) : 0, org = m.orgs[r.org]; if (mien) vus.add(r.prog.lieu); r.prix = r.prog.prix; r.satisfaction = satisfaction(m, org, r, b); if (r.org === 'joueur') r.causes = expliquer(m, org, r, b); }
   for (const r of res) { const avant = m.orgs[r.org].tresorerie; compterSoiree(m, r, bilan); soldes[r.org] = (soldes[r.org] ?? 0) + m.orgs[r.org].tresorerie - avant; }
+  for (const vivre of [vivreSpectacles, vivreFestivals]) for (const [id, s] of Object.entries(vivre(m, bilan))) soldes[id] = (soldes[id] ?? 0) + s;
   for (const org of Object.values(m.orgs)) if (!org.ferme && org.id !== 'theatre') { const s = compterCharges(m, org, soldes[org.id] ?? 0, bilan); if (org.id !== 'joueur') tenirComptes(m, org, s); }
 
   m.marche = { spectateurs: res.reduce((s, r) => s + r.total, 0), refuses: res.reduce((s, r) => s + r.refuses, 0), remplissage: res.length ? moyenne(res.map((r) => r.remplissage)) : 0.5, datesOuvertes: res.filter((r) => r.prog.format === 'ouverte').reduce((s, r) => s + r.prog.dates, 0), offres: res.map((r) => ({ org: r.org, lieu: r.prog.lieu, dates: r.prog.dates, prix: r.prog.prix, parDate: r.parDate, places: r.places, total: r.total, satisfaction: r.satisfaction })) };
-  if (!(m.national.fermeture > 0)) { pop.digererVisites(m, res); presse(m, res); } pop.deriver(m); pop.evoluerDemographie(m); pop.vieillir(m); evoluerHabitudes(m, res, art.amateursDisponibles(m).length); evoluerNational(m);
-  suivrePromesses(m); suivreLiens(m); art.vieDesArtistes(m); viePolitique(m); deciderRivaux(m); evoluerVilles(m); commission(m, o);
+  if (!(m.national.fermeture > 0)) { pop.digererVisites(m, [...res, ...(m.tour.festivals ?? [])]); presse(m, res); } pop.deriver(m); pop.evoluerDemographie(m); pop.vieillir(m); evoluerHabitudes(m, res, art.amateursDisponibles(m).length); evoluerNational(m);
+  suivrePromesses(m); suivreLiens(m); art.vieDesArtistes(m); viePolitique(m); deciderRivaux(m); produireRivaux(m); evoluerVilles(m); commission(m, o);
 
   if (o.tresorerie < -ECONOMIE.decouvert * m.national.prix || (o.tresorerie < -400 && !o.baux.length)) o.rouge++; else o.rouge = 0;
   if (o.rouge >= ECONOMIE.moisDecouvert) faillite(m, o, bilan);
@@ -261,4 +277,4 @@ export function cloreMois(m, bonus = {}) {
   return bilan;
 }
 
-export { serialiser, restaurer, evenementCourant, promesses, biographie, recitAnnuel, joursLibres, soirsLibres, dansLieu, pop, art, eco, prevoir, preparer, locataire, DEPART, POPULATION, chance };
+export { serialiser, restaurer, evenementCourant, promesses, biographie, recitAnnuel, joursLibres, soirsLibres, dansLieu, pop, art, eco, spectacles, festivals, prevoir, preparer, locataire, DEPART, POPULATION, chance };

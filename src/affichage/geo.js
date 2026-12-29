@@ -1,17 +1,23 @@
-// Accumulateur de géométrie : toute la ville tient dans quelques maillages à couleurs par sommet.
+// Accumulateur de géométrie : toute la ville tient dans quelques dizaines de maillages, un par secteur, à couleurs par sommet.
 import * as THREE from 'three';
 
 const c = new THREE.Color(), v = new THREE.Vector3(), n = new THREE.Vector3(), a = new THREE.Vector3(), b = new THREE.Vector3();
+// Les mêmes teintes reviennent des milliers de fois : on ne les convertit qu’une.
+const TEINTES = new Map();
+const teinte = (couleur) => { let t = TEINTES.get(couleur); if (!t) { c.set(couleur); t = [c.r, c.g, c.b]; if (typeof couleur === 'string') TEINTES.set(couleur, t); } return t; };
 const nm = new THREE.Matrix3(), m2 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s3 = new THREE.Vector3(), p3 = new THREE.Vector3();
 
 export class Geo {
   constructor() { this.pos = []; this.nor = []; this.col = []; this.m = new THREE.Matrix4(); }
   repere(x = 0, y = 0, z = 0, rot = 0) { this.m.makeRotationY(rot).setPosition(x, y, z); return this; }
   tri(p1, p2, p3_, couleur) {
-    c.set(couleur);
-    a.set(...p2).sub(v.set(...p1)); b.set(...p3_).sub(v.set(...p1));
-    n.crossVectors(a, b).normalize().transformDirection(this.m);
-    for (const p of [p1, p2, p3_]) { v.set(...p).applyMatrix4(this.m); this.pos.push(v.x, v.y, v.z); this.nor.push(n.x, n.y, n.z); this.col.push(c.r, c.g, c.b); }
+    const [r, g, bl] = teinte(couleur), E = this.m.elements, ux = p2[0] - p1[0], uy = p2[1] - p1[1], uz = p2[2] - p1[2], wx = p3_[0] - p1[0], wy = p3_[1] - p1[1], wz = p3_[2] - p1[2];
+    const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, X = E[0] * x + E[4] * y + E[8] * z, Y = E[1] * x + E[5] * y + E[9] * z, Z = E[2] * x + E[6] * y + E[10] * z, L = Math.sqrt(X * X + Y * Y + Z * Z) || 1;
+    for (let i = 0; i < 3; i++) {
+      const p = i ? (i === 1 ? p2 : p3_) : p1;
+      this.pos.push(E[0] * p[0] + E[4] * p[1] + E[8] * p[2] + E[12], E[1] * p[0] + E[5] * p[1] + E[9] * p[2] + E[13], E[2] * p[0] + E[6] * p[1] + E[10] * p[2] + E[14]);
+      this.nor.push(X / L, Y / L, Z / L); this.col.push(r, g, bl);
+    }
   }
   quad(p1, p2, p3_, p4, couleur) { this.tri(p1, p2, p3_, couleur); this.tri(p1, p3_, p4, couleur); }
   // Rectangle posé sur une façade (plan z constant, tourné vers +z, ou vers -z si dos).
@@ -48,13 +54,23 @@ export class Geo {
     }
   }
   ajoute(geometrie, couleur, x = 0, y = 0, z = 0, { rx = 0, ry = 0, rz = 0, sx = 1, sy = 1, sz = 1 } = {}) {
-    const g = geometrie.index ? geometrie.toNonIndexed() : geometrie;
     m2.compose(p3.set(x, y, z), q.setFromEuler(e.set(rx, ry, rz)), s3.set(sx, sy, sz)).premultiply(this.m);
-    nm.getNormalMatrix(m2); c.set(couleur);
-    const P = g.attributes.position, N = g.attributes.normal;
-    for (let i = 0; i < P.count; i++) {
-      v.fromBufferAttribute(P, i).applyMatrix4(m2); n.fromBufferAttribute(N, i).applyMatrix3(nm).normalize();
-      this.pos.push(v.x, v.y, v.z); this.nor.push(n.x, n.y, n.z); this.col.push(c.r, c.g, c.b);
+    nm.getNormalMatrix(m2); const [r, g, bl] = teinte(couleur), M = m2.elements, K = nm.elements;
+    const P = geometrie.attributes.position.array, N = geometrie.attributes.normal.array, I = geometrie.index?.array, total = I ? I.length : P.length / 3;
+    for (let k = 0; k < total; k++) {
+      const i = (I ? I[k] : k) * 3, a0 = P[i], a1 = P[i + 1], a2 = P[i + 2], n0 = N[i], n1 = N[i + 1], n2 = N[i + 2];
+      const X = K[0] * n0 + K[3] * n1 + K[6] * n2, Y = K[1] * n0 + K[4] * n1 + K[7] * n2, Z = K[2] * n0 + K[5] * n1 + K[8] * n2, L = Math.sqrt(X * X + Y * Y + Z * Z) || 1;
+      this.pos.push(M[0] * a0 + M[4] * a1 + M[8] * a2 + M[12], M[1] * a0 + M[5] * a1 + M[9] * a2 + M[13], M[2] * a0 + M[6] * a1 + M[10] * a2 + M[14]);
+      this.nor.push(X / L, Y / L, Z / L); this.col.push(r, g, bl);
+    }
+    return this;
+  }
+  // Donne à chaque triangle, depuis l’indice « debut », sa propre orientation : feuillages et métal martelé accrochent la lumière par facettes.
+  facettes(debut = 0) {
+    const P = this.pos, N = this.nor;
+    for (let i = debut; i < P.length; i += 9) {
+      const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], wx = P[i + 6] - P[i], wy = P[i + 7] - P[i + 1], wz = P[i + 8] - P[i + 2];
+      const x = uy * wz - uz * wy, y = uz * wx - ux * wz, z = ux * wy - uy * wx, L = Math.sqrt(x * x + y * y + z * z) || 1; for (let k = 0; k < 9; k += 3) { N[i + k] = x / L; N[i + k + 1] = y / L; N[i + k + 2] = z / L; }
     }
     return this;
   }
@@ -86,17 +102,77 @@ export class Geo {
     m.castShadow = ombre; m.receiveShadow = true;
     return m;
   }
-  // Découpe en carreaux de « cote » mètres : la caméra et le soleil n’en dessinent que ce qu’ils voient.
-  carreaux(materiau, ombre = true, cote = 80) {
-    const cases = new Map(), P = this.pos;
-    for (let i = 0; i < P.length; i += 9) {
-      const k = `${Math.floor((P[i] + P[i + 3] + P[i + 6]) / 3 / cote + 0.5)},${Math.floor((P[i + 2] + P[i + 5] + P[i + 8]) / 3 / cote + 0.5)}`;
-      let g = cases.get(k); if (!g) cases.set(k, g = new Geo());
-      for (let j = i; j < i + 9; j++) { g.pos.push(P[j]); g.nor.push(this.nor[j]); g.col.push(this.col[j]); }
-    }
-    const groupe = new THREE.Group(); for (const g of cases.values()) groupe.add(g.maillage(materiau, ombre));
-    return groupe;
+}
+
+// ---------- Assemblage : de longues listes de triangles vers des maillages compacts ----------
+// Un sommet pèse 20 octets : position, orientation sur 4 octets, couleur sur 4 octets (racine carrée des composantes, pour garder les teintes sombres).
+// Le quatrième octet de la couleur porte la classe de la surface : mur, fenêtre, feuillage… Le matériau y lit sa teinte de saison et sa lueur de nuit.
+// Les sommets identiques sont fondus : la carte graphique calcule deux fois moins de points.
+const TAILLE = 1 << 17, TABLE = new Int32Array(TAILLE), reel = new Float32Array(3), bits = new Int32Array(reel.buffer);
+class Compacteur {
+  constructor(max, uv) {
+    this.pos = new Float32Array(max * 3); this.nor = new Int8Array(max * 4); this.col = new Uint8Array(max * 4); this.uv = uv ? new Uint16Array(max * 2) : null; this.index = new Uint32Array(max); this.n = this.k = 0;
+    this.iN = new Int32Array(this.nor.buffer); this.iC = new Int32Array(this.col.buffer); this.iU = uv ? new Uint32Array(this.uv.buffer) : null; this.iP = new Int32Array(this.pos.buffer); TABLE.fill(0);
   }
+  sommet(P, N, C, i, classe, UV = null) {
+    reel[0] = P[i]; reel[1] = P[i + 1]; reel[2] = P[i + 2]; const n = this.n, n4 = n * 4;
+    this.nor[n4] = Math.round(N[i] * 127); this.nor[n4 + 1] = Math.round(N[i + 1] * 127); this.nor[n4 + 2] = Math.round(N[i + 2] * 127);
+    if (C) { this.col[n4] = Math.round(Math.sqrt(C[i]) * 255); this.col[n4 + 1] = Math.round(Math.sqrt(C[i + 1]) * 255); this.col[n4 + 2] = Math.round(Math.sqrt(C[i + 2]) * 255); } else this.col[n4] = this.col[n4 + 1] = this.col[n4 + 2] = 255;
+    this.col[n4 + 3] = classe; let u = 0; if (UV) { const j = i / 3 * 2; this.uv[n * 2] = Math.round(UV[j] * 65535); this.uv[n * 2 + 1] = Math.round(UV[j + 1] * 65535); u = this.iU[n]; }
+    const a0 = bits[0], a1 = bits[1], a2 = bits[2], no = this.iN[n], co = this.iC[n], { iP, iN, iC, iU } = this;
+    let h = Math.imul(a0, 73856093) ^ Math.imul(a1, 19349663) ^ Math.imul(a2, 83492791) ^ Math.imul(no, 39916801) ^ Math.imul(co, 27644437) ^ Math.imul(u, 15485863); h = (h ^ (h >>> 15)) & (TAILLE - 1);
+    for (;;) {
+      const v = TABLE[h] - 1; if (v < 0) break;
+      if (iP[v * 3] === a0 && iP[v * 3 + 1] === a1 && iP[v * 3 + 2] === a2 && iN[v] === no && iC[v] === co && (!iU || iU[v] === u)) { this.index[this.k++] = v; return v; }
+      h = (h + 1) & (TAILLE - 1);
+    }
+    TABLE[h] = n + 1; iP[n * 3] = a0; iP[n * 3 + 1] = a1; iP[n * 3 + 2] = a2; this.index[this.k++] = n; this.n++; return n;
+  }
+  geometrie() {
+    const g = new THREE.BufferGeometry(), n = this.n;
+    g.setAttribute('position', new THREE.BufferAttribute(this.pos.slice(0, n * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(this.nor.slice(0, n * 4), 4, true)); g.setAttribute('color', new THREE.BufferAttribute(this.col.slice(0, n * 4), 4, true));
+    if (this.uv) g.setAttribute('uv', new THREE.BufferAttribute(this.uv.slice(0, n * 2), 2, true));
+    g.setIndex(new THREE.BufferAttribute(n < 65536 ? new Uint16Array(this.index.subarray(0, this.k)) : this.index.slice(0, this.k), 1)); return g;
+  }
+}
+/** Une seule géométrie, dans l’ordre donné. liste : [{ g, classe }]. extra(sommet, rang) reçoit chaque sommet gardé. */
+export function compacter(liste, extra = null) {
+  let max = 0; for (const { g } of liste) max += g.pos.length / 3;
+  const k = new Compacteur(max, !!liste[0].g.uv);
+  let rang = 0; for (const { g, classe = 0, classes = null } of liste) for (let i = 0; i < g.pos.length; i += 3, rang++) { const v = k.sommet(g.pos, g.nor, g.uv ? null : g.col, i, classes ? classes[i / 3] : classe, g.uv); extra?.(v, rang); }
+  return k.geometrie();
+}
+/**
+ * Découpe la ville en secteurs : on ne dessine que ceux que la caméra ou le soleil voient.
+ * liste : [{ g, classe, ombre }]. Dans chaque secteur, les triangles sont rangés ainsi : grands porteurs d’ombre, porteurs moyens, autres surfaces, puis les plus petits.
+ * L’ombre ne dessine que le début (les grands seulement, loin du joueur) ; au loin, on se passe de la fin. userData.rangs donne ces longueurs.
+ */
+const matOmbre = new THREE.MeshDepthMaterial({ colorWrite: false }); // seule la profondeur compte : rien à peindre
+export { matOmbre };
+export function secteurs(liste, materiau, { cote = 48, cle = null, fin = 0.055, grand = 0.16, uv = false } = {}) {
+  const cases = new Map(), debuts = []; let total = 0; for (const { g } of liste) { debuts.push(total); total += g.pos.length / 9; }
+  const quel = new Uint16Array(total), rang = new Uint8Array(total), source = new Uint8Array(total); let t = 0;
+  liste.forEach(({ g, ombre = false }, s) => {
+    const P = g.pos;
+    for (let i = 0; i < P.length; i += 9, t++) {
+      const x = (P[i] + P[i + 3] + P[i + 6]) / 3, z = (P[i + 2] + P[i + 5] + P[i + 8]) / 3, k = cle ? cle(x, z) : (Math.floor(x / cote + 0.5) + 500) * 1000 + Math.floor(z / cote + 0.5) + 500;
+      let c0 = cases.get(k); if (!c0) cases.set(k, c0 = { i: cases.size, n: [0, 0, 0, 0] });
+      const ux = P[i + 3] - P[i], uy = P[i + 4] - P[i + 1], uz = P[i + 5] - P[i + 2], wx = P[i + 6] - P[i], wy = P[i + 7] - P[i + 1], wz = P[i + 8] - P[i + 2], a0 = uy * wz - uz * wy, a1 = uz * wx - ux * wz, a2 = ux * wy - uy * wx;
+      const aire = Math.sqrt(a0 * a0 + a1 * a1 + a2 * a2) / 2, r = aire < fin ? 3 : !ombre ? 2 : aire < grand ? 1 : 0; quel[t] = c0.i; rang[t] = r; source[t] = s; c0.n[r]++;
+    }
+  });
+  const l = [...cases.values()], places = []; let o = 0; for (const c0 of l) { const [a0, a1, a2, a3] = c0.n; places.push([o, o + a0, o + a0 + a1, o + a0 + a1 + a2]); c0.debut = o; o += a0 + a1 + a2 + a3; }
+  const ordre = new Uint32Array(total); for (t = 0; t < total; t++) ordre[places[quel[t]][rang[t]]++] = t;
+  const groupe = new THREE.Group();
+  for (const c0 of l) {
+    const [a0, a1, a2, a3] = c0.n, n = a0 + a1 + a2 + a3, k = new Compacteur(n * 3, uv);
+    for (let j = c0.debut; j < c0.debut + n; j++) { const s = source[ordre[j]], { g, classe = 0 } = liste[s], i = (ordre[j] - debuts[s]) * 9; for (let v0 = 0; v0 < 9; v0 += 3) k.sommet(g.pos, g.nor, uv ? null : g.col, i + v0, classe, uv ? g.uv : null); }
+    const m = new THREE.Mesh(k.geometrie(), materiau), G = m.geometry, rangs = { ombre: a0 * 3, ombreFine: (a0 + a1) * 3, gros: (a0 + a1 + a2) * 3, tout: n * 3 };
+    G.computeBoundingBox(); G.computeBoundingSphere(); m.userData.rangs = rangs; m.userData.ombre = rangs.ombreFine; m.castShadow = rangs.ombreFine > 0; m.customDepthMaterial = matOmbre; m.intersectsFrustum = (f) => f.intersectsBox(G.boundingBox); m.receiveShadow = true; m.matrixAutoUpdate = false;
+    let voulu = Infinity; m.onBeforeShadow = () => { voulu = G.drawRange.count; G.setDrawRange(0, m.userData.ombre); }; m.onAfterShadow = () => G.setDrawRange(0, voulu);
+    groupe.add(m);
+  }
+  groupe.matrixAutoUpdate = false; return groupe;
 }
 
 // Planche d’images : affiches, enseignes et fresques partagent une seule texture, donc un seul appel de dessin.
@@ -133,7 +209,9 @@ export function toile(l, h, dessin) {
   return t;
 }
 export function texteAjuste(x, texte, cx, cy, large, taille, graisse = 800) {
-  do { x.font = `${graisse} ${taille}px ${POLICE}`; taille -= 2; } while (x.measureText(texte).width > large && taille > 8);
+  const poser = (t) => { x.font = `${graisse} ${t}px ${POLICE}`; return x.measureText(texte).width; };
+  // La largeur suit la taille : une mesure suffit pour viser juste, une seconde pour vérifier.
+  const l = poser(taille); if (l > large && taille > 8) { let t = Math.max(8, taille - 2 * Math.ceil((taille - taille * large / l) / 2)); while (poser(t) > large && t > 8) t -= 2; }
   x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText(texte, cx, cy);
 }
 

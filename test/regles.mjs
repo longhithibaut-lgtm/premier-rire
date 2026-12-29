@@ -8,7 +8,8 @@ import * as evt from '../src/sim/evenements.js';
 import * as inst from '../src/sim/institutions.js';
 import { LIEUX, VERSION } from '../src/sim/params.js';
 import { PROFILS, com } from './decennies.mjs';
-const { art, eco, pop, commandes: C } = S;
+import { METIERS } from './joueurs.mjs';
+const { art, eco, pop, spectacles: spec, commandes: C } = S;
 
 const tests = [], test = (nom, faire) => tests.push([nom, faire]);
 const depart = (graine, tresorerie = 800, asso = true) => {
@@ -210,6 +211,10 @@ test('B2. Chaque dilemme s’écrit sans trou et laisse une sortie gratuite', ()
   // Certaines histoires demandent un passé précis : on le leur donne.
   const loin = (m, a, genre) => { Object.assign(a, { ville: 'Paris', depart: m.t - 40, contrat: null, notoNat: 24, lienJoueur: 0.3, memoire: [{ t: m.t - 41, genre, detail: 'Hugo Klein' }] }); }, ici = (m) => m.artistes.find((a) => a.rencontre && art.enVille(a) && !a.contrat);
   const passes = {
+    metteur: (m, a) => { enScene(m, a, { metteur: true }).entente = 0.1; }, desert: (m, a) => { enScene(m, a, { tourne: true }).desert = { ville: 'Nevers', n: 7 }; }, assassin: (m, a) => { enScene(m, a, { tourne: true }).critiques = [{ t: m.t, media: 'Radio Sillon', etoiles: 1, texte: 'Une heure. On a vérifié deux fois.' }]; },
+    defection: (m) => { const f = enFete(m, 'place', 2); f.projet.defection = f.projet.tetes[0].id; }, orage: (m) => { enFete(m, 'place', 0); }, memesdates: (m) => { enFete(m, 'rues', 4).renommee = 30; }, benevoles: (m) => { enFete(m, 'rues', 3).equipe = 0.3; },
+    ancien: (m, a) => { a.notoNat = 35; const f = enFete(m, 'rues', 4, 0); f.editions = [2019, 2020].map((an) => ({ an, t: m.t - 14, laureat: a.id, laureatNom: a.nom, note: 60, solde: 0 })); },
+    aire: (m, a) => { enScene(m, a, { tourne: true }).fatigue = 0.7; }, rachatspectacle: (m, a) => { a.notoNat = 30; Object.assign(enScene(m, a, { tourne: true }), { renommee: 0.8, comptes: [{ t: m.t - 1, solde: 900, public: 400, dates: 7 }] }); },
     explication: (m, a) => { a.memoire.push({ t: m.t - 1, genre: 'promesse-trahie', detail: null }); }, unan: (m, a) => ({ a: a.id }), avaitraison: (m, a) => loin(m, a, 'decourage'), merci: (m, a) => { loin(m, a, 'cru'); }, retourfroid: (m, a) => loin(m, a, 'promesse-trahie'), retour: (m, a) => loin(m, a, 'beni'),
     travaux: (m) => { const b = m.orgs.joueur.baux[0]; if (b) b.etat = 0.4; }, adieu: (m, a) => { a.naissance = m.t - 64 * 12; a.passages = 30; a.vu = 5; a.dernierDilemme = -99; },
     rachat: (m, a) => { a.contrat = { org: 'joueur', mensualite: 200, part: 0.2, fin: m.t + 12 }; a.notoNat = 45; a.revenusExt = 3000; }, bide: (m, a) => { m.dernierBide = { t: m.t - 1, id: a.id, lieu: 'bretzel', qualite: 21 }; },
@@ -234,6 +239,70 @@ test('Cinquante ans : ni nombre invalide, ni lenteur, ni sauvegarde trop lourde'
   // On ne chronomètre que le moteur, pas les calculs du joueur automatique.
   const m = depart(977); let ms = 0; for (let i = 0; i < 600; i++) { PROFILS.batisseur(m); const t0 = performance.now(); S.cloreMois(m, {}); ms += performance.now() - t0; }
   const ko = S.serialiser(m).length / 1024; assert.equal(invalide(m), null); assert(ms / 600 < 30, `${(ms / 600).toFixed(1)} ms par mois`); assert(ko < 1000, `${Math.round(ko)} Ko`); if (process.env.DETAIL) console.log(`${(ms / 600).toFixed(1)} ms par mois, ${Math.round(ko)} Ko`);
+});
+
+// ---------- Producteur ----------
+// Annonce un festival à tant de mois d’ici, en ignorant les délais.
+function enFete(m, scene, dans, tetes = 1) {
+  m.orgs.joueur.tresorerie = Math.max(m.orgs.joueur.tresorerie, 150000); m.festivals = m.festivals.filter((f) => f.org !== 'joueur'); let r, t = m.t + 8; for (; t < m.t + 15; t++) { const l = S.festivals.tetesPossibles(m, t); if (l.length < tetes) continue; r = C.annoncerFestival(m, { nom: 'Les Éclats', t, scene, jours: 2, prix: 10, tetes: l.filter((x) => !x.pays).slice(0, tetes).map((x) => x.id), jeunes: 4, partenaire: 'commercants', com: 'normal', mairie: true }); if (r.ok) break; }
+  assert(r.ok, r.motif); const f = S.festivals.festivalDe(m, 'joueur'); f.projet.t = m.t + dans; return f;
+}
+// Met un artiste au travail sur une heure à lui, dans l’état voulu.
+function enScene(m, a, { metteur = false, tourne = false, ...reglages } = {}) {
+  Object.assign(a, { passages: Math.max(a.passages, 60), lienJoueur: 0.8, memoire: [], contrat: null, statut: a.statut === 'amateur' ? 'semi' : a.statut }); m.orgs.joueur.tresorerie = Math.max(m.orgs.joueur.tresorerie, 60000); m.orgs.joueur.interdit = undefined;
+  const r = C.monterSpectacle(m, a.id, { titre: 'Essai', ecriture: 3, creation: 'modeste', metteur: metteur ? spec.metteursLibres(m)[0].profil : null, part: 0.7, ...reglages }); assert(r.ok, r.motif); const s = spec.spectacle(m, r.spectacle);
+  if (tourne) { s.sommet = 62; s.qualite = 60; s.rodees = 14; s.dates = 40; s.phase = 'rodage'; const x = C.tourner(m, s.id, { jauge: 'cafe', dates: 4, prix: 12 }); assert(x.ok, x.motif); s.tournee.depuis = m.t - 5; } return s;
+}
+const scene = (graine, mois = 14) => { const m = depart(graine, 5000); jouer(m, mois, PROFILS.gratuit); connaitre(m); return [m, m.artistes.filter((a) => art.enVille(a) && a.passages > 5 && a.statut !== 'retraite').sort((x, y) => art.niveau(y) - art.niveau(x))[0]]; };
+test('M1. Produire se refuse avec une raison, et jamais sur une valeur absurde', () => {
+  const [m, a] = scene(11), bon = { titre: 'Rien de grave', ecriture: 3, creation: 'modeste', part: 0.5 }; a.lienJoueur = 0.9; a.passages = 30; m.orgs.joueur.tresorerie = 9000;
+  for (const x of [{ titre: ' ' }, { ecriture: 0 }, { ecriture: 2.5 }, { creation: 'or' }, { part: 3 }, { part: NaN }, { part: 0.25 }, { metteur: 'inconnu' }]) { if (x.part === 0.25) a.notoNat = 40; const r = C.monterSpectacle(m, a.id, { ...bon, ...x }); assert.equal(r.ok, false, JSON.stringify(x)); assert(r.motif); a.notoNat = 0; }
+  const b = m.artistes.find((x) => x !== a); b.lienJoueur = 0; b.perso.ambition = 0.2; b.passages = 0; b.memoire = []; b.ville = 'Mulhouse'; b.statut = 'semi'; b.contrat = null; assert(/cinq minutes/.test(C.monterSpectacle(m, b.id, bon).motif)); b.passages = 20; assert.equal(C.monterSpectacle(m, b.id, { ...bon, part: 0.4 }).ok, false, 'une inconnue ne confie pas une heure de sa vie');
+  const r = C.monterSpectacle(m, a.id, bon); assert(r.ok, r.motif); assert.equal(C.monterSpectacle(m, a.id, bon).ok, false, 'un seul spectacle à la fois'); assert.equal(C.programmerSpectacle(m, { id: r.spectacle, lieu: 'bretzel', dates: 2, prix: 5 }).ok, false, 'le texte n’est pas écrit');
+  const s = spec.spectacle(m, r.spectacle); jouer(m, 3, () => {}); assert.equal(s.phase, 'rodage'); for (const x of [{ jauge: 'lune' }, { dates: 3 }, { dates: 40 }, { prix: -1 }, { prix: NaN }]) assert.equal(C.tourner(m, s.id, { jauge: 'cafe', dates: 4, prix: 12, ...x }).ok, false, JSON.stringify(x)); assert.equal(C.capter(m, s.id).ok, false); assert.equal(invalide(m), null);
+});
+test('M1. Un spectacle mûrit devant des gens, pas devant des chaises', () => {
+  const fin = (plein) => { const [m, a] = scene(977, 20), s = enScene(m, a); jouer(m, 3, () => {}); const q0 = s.qualite; assert(q0 < s.sommet * 0.8, 'le premier soir est un brouillon');
+    jouer(m, 4, (m) => { if (!plein) { m.orgs.joueur.notoriete = 0; for (const x of m.population) { x.int = 0.01; x.fid = {}; } } else com(m, 6); for (const l of ['hangar', 'triangle', 'potiers', 'bretzel']) { if (S.programme(m, l) || spec.datesLocales(m, s.id)) continue; C.programmerSpectacle(m, { id: s.id, lieu: l, dates: 2, prix: 4, jour: S.joursLibres(m, l, 2)[0] ?? 'mardi' }); } }); return (s.qualite - q0) / (s.sommet - q0); };
+  const plein = fin(true), vide = fin(false); assert(plein > vide * 1.15 && plein > 0.3, `${plein.toFixed(2)} contre ${vide.toFixed(2)}`);
+});
+test('M1. L’aperçu d’une tournée est honnête', () => {
+  let dedans = 0, total = 0, ecart = 0; for (const g of [3, 8, 13, 21, 34]) { const [m, a] = scene(g, 30), s = enScene(m, a, { tourne: true }); a.notoNat = 6 + g / 2; for (let i = 0; i < 9 && s.phase === 'tournee'; i++) { m.orgs.joueur.tresorerie = 50000; const p = spec.previsionTournee(m, s, s.tournee), b = S.cloreMois(m, {}), x = b.spectacles.find((y) => y.id === s.id); if (!x?.dates) continue; total++; if (x.parDate >= p.bas - 1 && x.parDate <= p.haut + 1) dedans++; ecart += (x.parDate - p.parDate) / Math.max(1, p.parDate); assert(x.causes.length && x.causes.every((c) => Number.isFinite(c.effet) && c.texte.length < 140)); } }
+  assert(total > 25, `${total} mois`); assert(dedans > total * 0.85, `${dedans} mois sur ${total} dans la fourchette`); assert(Math.abs(ecart / total) < 0.1, `biais ${(ecart / total).toFixed(2)}`);
+});
+test('M1. Ce que l’on fait d’un spectacle laisse un souvenir', () => {
+  const fin = (faire) => { const [m, a] = scene(8, 24), s = enScene(m, a, { tourne: true }); faire(m, a, s); if (s.phase !== 'fini') C.arreterSpectacle(m, s.id); assert.equal(a.spectacle, null); assert(s.verdict); assert(spec.raisons(m, s).every((t) => t.length > 10 && !/undefined|NaN/.test(t))); return a.memoire.at(-1)?.genre; };
+  assert.equal(fin((m, a, s) => Object.assign(s, { solde: 90000, gagne: 9000, pic: 0.9, dates: 90 })), 'exploite'); assert.equal(fin((m, a, s) => Object.assign(s, { solde: 9000, gagne: 29000, pic: 0.9, dates: 90 })), 'spectacle'); assert.equal(fin((m, a, s) => Object.assign(s, { solde: -9000, pic: 0.3, dates: 40 })), 'solidaire');
+  const [m, a] = scene(8, 24), s = enScene(m, a); C.arreterSpectacle(m, s.id); assert.equal(a.memoire.at(-1).genre, 'lache');
+});
+test('M1. Recharger une production en plein mois ne change rien', () => {
+  for (const g of [977, 4885]) { const m = depart(g, 12000); jouer(m, 44, METIERS.producteur); for (let i = 0; i < 60 && !S.spectacles.enProduction(m, 'joueur').length; i++) jouer(m, 1, METIERS.producteur); assert(m.spectacles.length, 'aucun spectacle'); for (const moment of ['ouvert', 'programmé', 'joué']) { if (moment !== 'ouvert') METIERS.producteur(m); if (moment === 'joué') S.jouerSoirees(m); const n = S.restaurer(S.serialiser(m)); for (let i = 0; i < 14; i++) { if (i || moment === 'ouvert') { METIERS.producteur(m); METIERS.producteur(n); } const a = S.cloreMois(m, {}), b = S.cloreMois(n, {}); assert.equal(JSON.stringify(b), JSON.stringify(a), `${moment}, mois +${i + 1}`); assert.equal(S.serialiser(n), S.serialiser(m)); } } }
+});
+test('M1. Une sauvegarde de la version 3, prise en plein mois, se charge et continue', () => {
+  const m = S.restaurer(readFileSync(new URL('./sauvegarde-v3.json', import.meta.url), 'utf8')); assert.equal(m.version, VERSION); assert.equal(invalide(m), null); assert(m.tour.resultats, 'la soirée était commencée'); const b = S.cloreMois(m, {}); assert(b.soirees.length); jouer(m, 60, METIERS.producteur); assert.equal(invalide(m), null); assert(S.spectacles.enProduction(m).length || m.spectacles.length);
+});
+
+// ---------- Festival ----------
+test('M2. Un petit festival tient dans 1 500 €, un grand non', () => {
+  const m = depart(5, 5000); connaitre(m); const t = m.t + 9, base = { nom: 'Hopla', t, jours: 1, prix: 0, tetes: [], jeunes: 4, partenaire: 'commercants', com: 'normal', mairie: false }, petit = S.festivals.verifierFestival(m, { ...base, scene: 'square' }), grand = S.festivals.verifierFestival(m, { ...base, scene: 'parvis', jours: 3, com: 'large' });
+  const a = S.festivals.previsionFestival(m, petit.p), b = S.festivals.previsionFestival(m, grand.p); assert(a.total > 900 && a.total <= 1700, `${a.total} €`); assert(b.total > 50000, `${b.total} €`); assert(a.solde > -1500 && b.solde < -30000, 'un inconnu ne remplit pas le parvis');
+});
+test('M2. Les commandes du festival refusent les valeurs absurdes, avec une raison', () => {
+  const m = depart(5, 9000); connaitre(m); const bon = { nom: 'Hopla', t: m.t + 9, scene: 'square', jours: 1, prix: 0, tetes: [], jeunes: 4, partenaire: 'commercants', com: 'normal', mairie: true };
+  for (const x of [{ nom: ' ' }, { t: m.t }, { t: m.t + 1 }, { t: m.t + 60 }, { t: NaN }, { t: m.t + 9.5 }, { scene: 'lune' }, { jours: 0 }, { jours: 2.5 }, { prix: -4 }, { prix: NaN }, { jeunes: 5 }, { jeunes: -4 }, { com: 'x' }, { partenaire: 'mafia' }, { tetes: ['t:Personne'] }, { tetes: 'rien' }, { tetes: ['a', 'a'] }]) { const r = C.annoncerFestival(m, { ...bon, ...x }); assert.equal(r.ok, false, JSON.stringify(x)); assert(r.motif); }
+  assert.equal(C.annulerFestival(m).ok, false); assert.equal(C.programmer(m, { lieu: 'square', dates: 1, prix: 0 }).ok, false, 'le square n’est pas une salle'); const r = C.annoncerFestival(m, bon); assert(r.ok, r.motif); assert.equal(C.annoncerFestival(m, bon).ok, false, 'une édition à la fois');
+  jouer(m, 10, () => {}); const f = S.festivals.festivalDe(m, 'joueur'); assert.equal(f.editions.length, 1); assert.equal(f.projet, null); assert.equal(invalide(m), null); const e = f.editions[0]; assert(e.public >= 0 && e.public <= 260 && e.note > 0 && e.note < 100);
+});
+test('M2. Le festival prend son public en ville, et laisse la ville un peu lasse', () => {
+  let autres = [0, 0], lasse = [0, 0]; for (const g of [3, 9, 21]) for (const [k, avec] of [[0, false], [1, true]]) { const m = depart(g, 200000); jouer(m, 40, PROFILS.gratuit); let f = null; if (avec) { connaitre(m); f = enFete(m, 'place', 3); f.renommee = 60; f.projet.prix = 0; } while (m.t % 12 !== 9 || (f && f.projet && f.projet.t !== m.t)) { if (f?.projet && f.projet.t <= m.t && m.t % 12 !== 9) f.projet.t = m.t + 1; if (f?.projet && m.t % 12 === 9) f.projet.t = m.t; else jouer(m, 1, PROFILS.gratuit); } if (f) f.projet.t = m.t; const b = S.cloreMois(m, {}); autres[k] += m.marche.offres.filter((o) => o.org !== 'theatre').reduce((s, o) => s + o.total, 0); lasse[k] += pop.resumeQuartiers(m).reduce((s, q) => s + q.saturation, 0); if (avec) assert(b.festivals[0].causes.venue.length && b.festivals[0].causes.rire.length); }
+  assert(lasse[1] > lasse[0] * 1.02, `lassitude ${lasse}`);
+});
+test('M2. La première édition peut être un four, la dixième une institution', () => {
+  let premiers = [], dixiemes = []; for (let g = 1; g <= 6; g++) { const m = depart(g * 41, 6000); jouer(m, 168, METIERS.festivalier); const e = S.festivals.festivalDe(m, 'joueur')?.editions ?? []; if (e.length) premiers.push(e[0].renommee); if (e.length >= 10) dixiemes.push(e[9].renommee); }
+  assert(premiers.length >= 5, `${premiers.length} festivals`); assert(Math.max(...premiers) < 15, `trop connu dès la première année : ${premiers}`); assert(dixiemes.length >= 3 && Math.max(...dixiemes) > Math.max(...premiers) * 2.2, `${premiers} puis ${dixiemes}`);
+});
+test('M2. Recharger pendant les préparatifs ou le soir même ne change rien', () => {
+  for (const g of [977, 2931]) { const m = depart(g, 9000); for (let i = 0; i < 60 && !(S.festivals.festivalDe(m, 'joueur')?.projet?.t === m.t + 1); i++) jouer(m, 1, METIERS.festivalier); assert(S.festivals.festivalDe(m, 'joueur')?.projet); for (const moment of ['préparatifs', 'joué']) { if (moment === 'joué') S.jouerSoirees(m); const n = S.restaurer(S.serialiser(m)); for (let i = 0; i < 16; i++) { if (i) { METIERS.festivalier(m); METIERS.festivalier(n); } const a = S.cloreMois(m, {}), b = S.cloreMois(n, {}); assert.equal(JSON.stringify(b), JSON.stringify(a), `${moment}, mois +${i + 1}`); assert.equal(S.serialiser(n), S.serialiser(m)); } } }
 });
 
 // ---------- Lancement ----------
