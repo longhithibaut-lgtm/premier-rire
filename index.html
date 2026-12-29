@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Premier Rire</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<canvas id="vue" aria-label="La ville en 3D"></canvas>
+<div id="hud" hidden>
+  <section id="etat" class="tissu" aria-label="Ta situation">
+    <div class="date"><strong id="mois"></strong><span id="heure"></span></div>
+    <div class="jour"><i id="jour"></i><b title="Heure des spectacles"></b></div>
+    <p id="argent"></p>
+    <dl>
+      <div><dt>Réputation</dt><dd><i id="m-rep"></i></dd></div>
+      <div><dt>Notoriété</dt><dd><i id="m-noto"></i></dd></div>
+      <div><dt>Culture de la ville</dt><dd><i id="m-cult"></i></dd></div>
+    </dl>
+  </section>
+  <section id="piste"><strong id="piste-t"></strong><span id="piste-d"></span></section>
+  <nav id="outils"><button data-o="carnet">Carnet <kbd>C</kbd></button><button data-o="plan">Plan <kbd>M</kbd></button><button data-o="son" aria-pressed="false">Son</button></nav>
+  <canvas id="mini" width="320" height="320" aria-hidden="true"></canvas>
+  <button id="invite" hidden><kbd>E</kbd><span></span></button>
+</div>
+<div id="annonces" role="status" aria-live="polite"></div>
+<div id="scene" hidden><header><strong></strong><span></span></header><p id="replique"></p><div id="reaction"></div><button id="passer">Accélérer <kbd>Espace</kbd></button></div>
+<div id="dialogue" class="papier" role="dialog" aria-modal="true" aria-labelledby="dialogue-nom" tabindex="-1" hidden><h2 id="dialogue-nom"></h2><p class="indice"></p><div class="texte"></div><div class="choix"></div></div>
+<div id="voile" hidden><div id="panneau" class="papier" role="dialog" aria-modal="true" tabindex="-1"></div></div>
+<div id="manette" hidden><div id="stick"><i></i></div></div>
+<div id="fondu"></div>
+<script type="module">/*SCRIPT*/</script>
+</body>
+</html>

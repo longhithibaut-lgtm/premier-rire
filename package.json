@@ -1,0 +1,20 @@
+{
+  "name": "premier-rire",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node test/regles.mjs && node test/equilibre.mjs"
+  },
+  "dependencies": {
+    "@fontsource-variable/bricolage-grotesque": "^6.0.2",
+    "three": "^0.188.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.28.0"
+  },
+  "version": "0.1.0",
+  "engines": {
+    "node": ">=20"
+  }
+}

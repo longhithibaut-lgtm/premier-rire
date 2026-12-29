@@ -1,0 +1,7 @@
+node_modules/
+essai-*.html
+essai.html
+captures/
+sauvegardes/
+.playwright-mcp/
+*.log
